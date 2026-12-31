@@ -1,0 +1,3613 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phần mềm Tổ chức Kì thi Cuối Học kì - THCS Na Sang</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1b365d;
+    --primary-light: #2b548a;
+    --accent: #0f766e;
+    --danger: #b91c1c;
+    --warning: #b45309;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { margin: 0; font-size: 18px; }
+  header .sub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .save-badge {
+    font-size: 12px;
+    background: rgba(255,255,255,0.15);
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  nav.tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 20px 0;
+    background: #e2e8f0;
+    border-bottom: 1px solid var(--border);
+  }
+  nav.tabs button {
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+  }
+  nav.tabs button.active {
+    background: var(--card);
+    color: var(--primary);
+    border-color: var(--border);
+  }
+  main { padding: 16px 20px; max-width: 1440px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover { background: #f8fafc; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-success { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-success:hover { opacity: 0.92; }
+  .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn-warning { background: var(--warning); color: #fff; border-color: var(--warning); }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+  input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .table-wrap {
+    overflow: auto;
+    max-height: 62vh;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  table.sheet {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.sheet th {
+    position: sticky;
+    top: 0;
+    background: #1b365d;
+    color: #fff;
+    padding: 8px 6px;
+    border: 1px solid #334155;
+    z-index: 2;
+    white-space: nowrap;
+  }
+  table.sheet td {
+    border: 1px solid #cbd5e1;
+    padding: 2px 4px;
+    background: #fff;
+  }
+  table.sheet td input, table.sheet td select {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 4px;
+    font-size: 13px;
+    outline: none;
+  }
+  table.sheet td input:focus, table.sheet td select:focus {
+    background: #eff6ff;
+    box-shadow: inset 0 0 0 1.5px #2563eb;
+  }
+  .grid-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .form-group input, .form-group select { width: 100%; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 9999;
+  }
+  .toast.show { opacity: 1; }
+  /* Preview Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.65);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: #fff;
+    width: min(1200px, 98vw);
+    max-height: 92vh;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 10px 16px;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 16px;
+    overflow: auto;
+    background: #f8fafc;
+  }
+  /* Printable Document Style */
+  .doc-page {
+    background: #fff;
+    padding: 14px;
+    margin: 0 auto 18px;
+    color: #000;
+    font-family: "Times New Roman", serif;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .doc-page table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .doc-page th, .doc-page td {
+    border: 1px solid #000;
+    padding: 3px 4px;
+  }
+  .doc-page th { background: #f2f2f2; text-align: center; }
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .doc-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    text-align: center;
+    font-size: 12px;
+  }
+
+  .sub-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .sub-tab-btn {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--muted);
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .sub-panel { display: none; }
+  .sub-panel.active { display: block; }
+  .seat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .seat-card {
+    border: 1px solid #000;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .seat-card .seat-no {
+    font-weight: bold;
+    color: #1b365d;
+    border-bottom: 1px dashed #cbd5e1;
+    padding-bottom: 2px;
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+
+  /* Tab 5: Nhập điểm & Thống kê */
+  .score-cell.active-cell {
+    background: #eff6ff !important;
+    box-shadow: inset 0 0 0 2px #2563eb !important;
+  }
+  .score-cell input:focus {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .score-cell {
+    cursor: cell;
+    user-select: none;
+    transition: background 0.1s;
+  }
+  .score-cell.selected-cell {
+    background: #dbeafe !important;
+    box-shadow: inset 0 0 0 2px #2563eb !important;
+  }
+  .score-cell input {
+    width: 100%;
+    text-align: center;
+    font-weight: 600;
+    color: #0f172a;
+    border: none;
+    background: transparent;
+    padding: 5px 2px;
+    outline: none;
+  }
+  .score-cell.readonly-col {
+    background: #f8fafc !important;
+    color: #334155;
+    cursor: default;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    text-align: center;
+  }
+  .stat-card .val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .stat-card .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  #printArea { display: none; }
+  @media print {
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; background: #fff; margin: 0; padding: 0; }
+    .doc-page { box-shadow: none; margin: 0; padding: 6mm 8mm; page-break-after: always; }
+    .doc-page:last-child { page-break-after: auto; }
+  }
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>PHẦN MỀM TỔ CHỨC KÌ THI CUỐI HỌC KÌ</h1>
+    <div class="sub" id="headerSub">Trường PTDTBT THCS Na Sang (Mã 163) — Phân hiệu Na Sang</div>
+  </div>
+  <div class="header-actions">
+    <span class="save-badge" id="saveStatus">✓ Tự động lưu sẵn sàng</span>
+    <button class="btn btn-primary btn-sm" onclick="examSyncOpen()">☁ Google Sheets tự đồng bộ</button>
+      <button class="btn btn-success btn-sm" onclick="backupData()">💾 Sao lưu JSON</button>
+    <button class="btn btn-warning btn-sm" onclick="document.getElementById('restoreInput').click()">📂 Phục hồi JSON</button>
+    <input type="file" id="restoreInput" accept=".json" style="display:none" onchange="restoreData(event)">
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="switchTab('tab1', this)">1. Danh sách HS</button>
+  <button onclick="switchTab('tab2', this)">2. Khai báo kì thi</button>
+  <button onclick="switchTab('tab3', this)">3. Danh sách phòng thi &amp; Bảng ghi tên</button>
+  <button onclick="switchTab('tab4', this)">4. Nghiệp vụ thi</button>
+  <button onclick="switchTab('tab5', this)">5. Nhập điểm - Thống kê</button>
+</nav>
+
+<main>
+  <!-- TAB 1: DANH SÁCH HS -->
+  <section id="tab1" class="tab-panel active">
+    <div class="card">
+      <div class="toolbar">
+        <input type="text" id="searchHS" placeholder="🔍 Tìm họ tên, lớp, SBD, nơi ở..." style="min-width:230px" oninput="renderStudents()">
+        <select id="filterKhoi" onchange="renderStudents()">
+          <option value="all">Tất cả khối</option>
+          <option value="6">Khối 6</option>
+          <option value="7">Khối 7</option>
+          <option value="8">Khối 8</option>
+          <option value="9">Khối 9</option>
+        </select>
+        <button class="btn btn-primary" onclick="addStudentRow()">+ Thêm dòng</button>
+        <button class="btn btn-danger" id="btnDeleteSelected" onclick="deleteSelectedStudents()" disabled>🗑 Xoá đã chọn (<span id="selectedCount">0</span>)</button>
+        <button class="btn btn-success" onclick="autoAssignSBD()">🔢 Tự động gán SBD</button>
+        <button class="btn" onclick="downloadTemplate()">📄 Xuất mẫu Excel</button>
+        <button class="btn" onclick="document.getElementById('importHSInput').click()">📥 Tải mẫu / Nhập Excel</button>
+        <input type="file" id="importHSInput" accept=".xlsx,.xls,.csv,.txt,.tsv" style="display:none" onchange="importStudents(event)">
+        <button class="btn" onclick="previewTab1()">👁 Xem</button>
+        <button class="btn btn-primary" onclick="printTab1()">🖨 In</button>
+        <button class="btn btn-success" onclick="exportStudentsExcel()">📊 Xuất Excel</button>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+        Tổng số học sinh hiển thị: <strong id="hsCount">0</strong> • Hỗ trợ sửa trực tiếp như Google Sheets (mọi thay đổi tự động lưu).
+      </div>
+      <div class="table-wrap">
+        <table class="sheet">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="selectAllHS" title="Chọn tất cả" onchange="toggleSelectAllHS(this.checked)"></th>
+              <th style="width:45px">STT</th>
+              <th style="width:110px">SBD</th>
+              <th style="min-width:190px">Họ và tên</th>
+              <th style="width:105px">Ngày sinh</th>
+              <th style="width:75px">Giới tính</th>
+              <th style="width:70px">Lớp</th>
+              <th style="min-width:150px">Nơi sinh</th>
+              <th style="min-width:120px">Nơi ở</th>
+              <th style="width:55px">Xoá</th>
+            </tr>
+          </thead>
+          <tbody id="hsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: KHAI BÁO -->
+  <section id="tab2" class="tab-panel">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <h3 style="margin:0;color:#1b365d;">Khai báo thông tin Kì thi</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="saveExamConfig()">💾 Lưu khai báo</button>
+          <button class="btn btn-primary" onclick="addNewExamConfig()">+ Thêm kì thi</button>
+          <button class="btn" onclick="exportConfigExcel()">📊 Xuất Excel</button>
+        </div>
+      </div>
+      <div class="grid-form">
+        <div class="form-group"><label>Đơn vị (Trường)</label><input type="text" id="cfgSchool"></div>
+        <div class="form-group"><label>Mã trường</label><input type="text" id="cfgCode"></div>
+        <div class="form-group"><label>Phân hiệu / Trường chính</label><input type="text" id="cfgBranch"></div>
+        <div class="form-group"><label>Tên kì thi &amp; Năm học</label><input type="text" id="cfgExamName"></div>
+        <div class="form-group"><label>Ngày thi</label><input type="text" id="cfgExamDate" placeholder="28/12/2026"></div>
+        <div class="form-group"><label>Ngày chấm thi</label><input type="text" id="cfgMarkDate" placeholder="29/12/2026"></div>
+        <div class="form-group"><label>Chủ tịch HĐ coi thi</label><input type="text" id="cfgCoiThi"></div>
+        <div class="form-group"><label>Chủ tịch HĐ chấm thi</label><input type="text" id="cfgChamThi"></div>
+        <div class="form-group"><label>Số phòng Khối 6</label><input type="number" id="cfgP6" min="1" max="20"></div>
+        <div class="form-group"><label>Số phòng Khối 7</label><input type="number" id="cfgP7" min="1" max="20"></div>
+        <div class="form-group"><label>Số phòng Khối 8</label><input type="number" id="cfgP8" min="1" max="20"></div>
+        <div class="form-group"><label>Số phòng Khối 9</label><input type="number" id="cfgP9" min="1" max="20"></div>
+        <div class="form-group"><label>SBD bắt đầu K6</label><input type="number" id="cfgSBD6"></div>
+        <div class="form-group"><label>SBD bắt đầu K7</label><input type="number" id="cfgSBD7"></div>
+        <div class="form-group"><label>SBD bắt đầu K8</label><input type="number" id="cfgSBD8"></div>
+        <div class="form-group"><label>SBD bắt đầu K9</label><input type="number" id="cfgSBD9"></div>
+        <div class="form-group" style="grid-column:span 2"><label>Môn thi Khối 6, 7, 8 (cách nhau dấu phẩy)</label><input type="text" id="cfgSubj678"></div>
+        <div class="form-group" style="grid-column:span 2"><label>Môn thi Khối 9 (cách nhau dấu phẩy)</label><input type="text" id="cfgSubj9"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4 style="margin:0 0 10px;color:#1b365d;">Danh sách các đợt khai báo đã lưu</h4>
+      <div class="table-wrap" style="max-height:260px;">
+        <table class="sheet">
+          <thead>
+            <tr>
+              <th>STT</th><th>Đơn vị</th><th>Phân hiệu</th><th>Kì thi</th><th>Ngày thi</th><th>Ngày chấm</th><th>Số phòng (6-7-8-9)</th><th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="cfgListBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DANH SÁCH PHÒNG THI & BẢNG GHI TÊN -->
+  <section id="tab3" class="tab-panel">
+    <div class="card">
+      <div class="toolbar">
+        <label><strong>Loại biểu mẫu:</strong></label>
+        <select id="reportType" onchange="renderTab3Summary()">
+          <option value="ds_basic">Danh sách phòng thi (Không có Nơi sinh, Nơi ở)</option>
+          <option value="ds_full">Danh sách phòng thi (Có Nơi sinh, Nơi ở)</option>
+          <option value="bang_ghi_ten">Bảng ghi tên, ghi điểm (A4 ngang, có chữ ký)</option>
+        </select>
+        <label><strong>Phân nhóm:</strong></label>
+        <select id="groupMode" onchange="onGroupModeChange()">
+          <option value="class">Theo lớp học</option>
+          <option value="room">Theo phòng thi (chia theo khối)</option>
+        </select>
+        <label><strong>Khối:</strong></label>
+        <select id="repKhoi" onchange="populateRoomOptions()">
+          <option value="all">Tất cả khối</option>
+          <option value="6">Khối 6</option>
+          <option value="7">Khối 7</option>
+          <option value="8">Khối 8</option>
+          <option value="9">Khối 9</option>
+        </select>
+        <label><strong id="repRoomLabel">Lớp:</strong></label>
+        <select id="repRoom"></select>
+        <button class="btn" onclick="previewTab3()">👁 Xem</button>
+        <button class="btn btn-primary" onclick="printTab3()">🖨 In (A4)</button>
+        <button class="btn btn-warning" onclick="exportTab3Word()">📝 Xuất Word</button>
+        <button class="btn btn-success" onclick="exportTab3Excel()">📊 Xuất Excel</button>
+      </div>
+      <div id="tab3Summary" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: NGHIỆP VỤ THI -->
+  <section id="tab4" class="tab-panel">
+    <div class="card">
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" onclick="switchSubTab('subSoDo', this)">🗺 Đánh sơ đồ phòng thi</button>
+        <button class="sub-tab-btn" onclick="switchSubTab('subGV', this)">👩‍🏫 Phân công coi thi (Danh sách GV)</button>
+      </div>
+
+      <!-- SUB-TAB 4.1: ĐÁNH SƠ ĐỒ PHÒNG THI -->
+      <div id="subSoDo" class="sub-panel active">
+        <div class="toolbar">
+          <label><strong>Phân nhóm:</strong></label>
+          <select id="sdGroupMode" onchange="onSdGroupModeChange()">
+            <option value="room">Theo phòng thi (chia theo khối)</option>
+            <option value="class">Theo lớp học</option>
+          </select>
+          <label><strong>Khối:</strong></label>
+          <select id="sdKhoi" onchange="populateSdOptions()">
+            <option value="all">Tất cả khối</option>
+            <option value="6">Khối 6</option>
+            <option value="7">Khối 7</option>
+            <option value="8">Khối 8</option>
+            <option value="9">Khối 9</option>
+          </select>
+          <label><strong id="sdRoomLabel">Phòng:</strong></label>
+          <select id="sdRoom" onchange="renderSoDoPreviewInline()"></select>
+          <label><strong>Số dãy:</strong></label>
+          <select id="sdCols" onchange="renderSoDoPreviewInline()">
+            <option value="2">2 dãy</option>
+            <option value="3">3 dãy</option>
+            <option value="4" selected>4 dãy</option>
+            <option value="5">5 dãy</option>
+            <option value="6">6 dãy</option>
+          </select>
+          <label><strong>Số bàn/dãy:</strong></label>
+          <select id="sdRows" onchange="renderSoDoPreviewInline()">
+            <option value="3">3 bàn</option>
+            <option value="4">4 bàn</option>
+            <option value="5" selected>5 bàn</option>
+            <option value="6">6 bàn</option>
+            <option value="7">7 bàn</option>
+            <option value="8">8 bàn</option>
+          </select>
+          <label><strong>Buổi thi / Đổi chỗ ngồi:</strong></label>
+          <select id="sdSession" onchange="renderSoDoPreviewInline()">
+            <option value="row_1" selected>Buổi 1 — Xếp theo hàng ngang (chuẩn mẫu Excel)</option>
+            <option value="col_2">Buổi 2 — Xếp theo hàng dọc (chuẩn mẫu Excel)</option>
+            <option value="zigzag_row_3">Buổi 3 — Zíc-zắc hàng ngang (đảo vị trí)</option>
+            <option value="zigzag_col_4">Buổi 4 — Zíc-zắc hàng dọc (đảo vị trí)</option>
+            <option value="rev_row_5">Buổi 5 — Hàng ngang đảo ngược (từ cuối lên)</option>
+            <option value="rev_col_6">Buổi 6 — Hàng dọc đảo ngược (từ cuối lên)</option>
+            <option value="qd_1">Buổi 1 (QĐ SBD 1 — Ma trận 30 vị trí)</option>
+            <option value="qd_2">Buổi 2 (QĐ SBD 2 — Ma trận 30 vị trí)</option>
+            <option value="qd_3">Buổi 3 (QĐ SBD 3 — Ma trận 30 vị trí)</option>
+          </select>
+          <label><strong>Môn / Thời gian:</strong></label>
+          <input type="text" id="sdSubjectTime" value="Môn Ngữ văn | Sáng 28/12/2026 (Phát đề 8h00, làm bài 8h05)" placeholder="VD: Môn Toán | Chiều 28/12/2026" style="min-width:250px" oninput="renderSoDoPreviewInline()">
+          <button class="btn" onclick="previewSoDo()">👁 Xem</button>
+          <button class="btn btn-primary" onclick="printSoDo()">🖨 In (A4)</button>
+          <button class="btn btn-warning" onclick="exportSoDoWord()">📝 Xuất Word</button>
+          <button class="btn btn-success" onclick="exportSoDoExcel()">📊 Xuất Excel</button>
+        </div>
+        <div id="sdInlineWrap" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- SUB-TAB 4.2: PHÂN CÔNG COI THI (DANH SÁCH GIÁO VIÊN) -->
+      <div id="subGV" class="sub-panel">
+        <div class="toolbar">
+          <input type="text" id="searchGV" placeholder="🔍 Tìm họ tên GV, tổ, môn, phòng thi..." style="min-width:240px" oninput="renderTeachers()">
+          <button class="btn btn-primary" onclick="addTeacherRow()">+ Thêm dòng</button>
+          <button class="btn btn-danger" id="btnDeleteSelectedGV" onclick="deleteSelectedTeachers()" disabled>🗑 Xoá đã chọn (<span id="selectedGVCount">0</span>)</button>
+          <label><strong>Ngày / Ca thi:</strong></label>
+          <input type="text" id="gvExamSlot" value="Sáng 22/12/2026" placeholder="VD: Sáng 22/12/2026" style="width:140px" title="Các phòng thi cùng Ngày/Ca và cùng Buổi sẽ không được xếp trùng giáo viên">
+
+          <label><strong>Khối cùng thi:</strong></label>
+          <div id="gvKhoiGroup" style="display:inline-flex;gap:8px;align-items:center;border:1px solid #cbd5e1;padding:4px 8px;border-radius:6px;background:#fff;">
+            <label style="margin:0;cursor:pointer;font-weight:600;"><input type="checkbox" class="gv-khoi-cb" value="6" checked> K6</label>
+            <label style="margin:0;cursor:pointer;font-weight:600;"><input type="checkbox" class="gv-khoi-cb" value="7" checked> K7</label>
+            <label style="margin:0;cursor:pointer;font-weight:600;"><input type="checkbox" class="gv-khoi-cb" value="8" checked> K8</label>
+            <label style="margin:0;cursor:pointer;font-weight:600;"><input type="checkbox" class="gv-khoi-cb" value="9" checked> K9</label>
+          </div>
+          <label><strong>Số buổi hoán đổi:</strong></label>
+          <select id="gvSessionCount" style="min-width:265px">
+            <option value="1">Buổi 1 — Quy định SBD 1 (theo ảnh mẫu)</option>
+            <option value="2">Buổi 2 — Quy định SBD 2 (theo ảnh mẫu)</option>
+            <option value="3" selected>Buổi 3 — Quy định SBD 3 (theo ảnh mẫu)</option>
+            <option value="4">Buổi 4 — Quy định SBD 4 (theo ảnh mẫu)</option>
+            <option value="5">Buổi 5 — Quy định SBD 5 (theo ảnh mẫu)</option>
+            <option value="6">Buổi 6 — Quy định SBD 6 (theo ảnh mẫu)</option>
+            <option value="7">Buổi 7 — Quy định SBD 7 (theo ảnh mẫu)</option>
+            <option value="8">Buổi 8 — Quy định SBD 8 (theo ảnh mẫu)</option>
+            <option value="9">Buổi 9 — Quy định SBD 9 (theo ảnh mẫu)</option>
+          </select>
+          <label><strong>Môn thi tránh trùng:</strong></label>
+          <select id="gvExamSubject" style="width:130px" title="Giáo viên dạy môn này sẽ không coi thi trong các buổi thi môn này">
+            <option value="">Không lọc môn</option>
+            <option value="Toán">Toán</option>
+            <option value="Văn">Văn</option>
+            <option value="T.Anh">T.Anh</option>
+            <option value="KHTN">KHTN</option>
+            <option value="LS-ĐL">LS-ĐL</option>
+          </select>
+          <button class="btn btn-success" onclick="autoAssignInvigilators()">🔀 Tự động phân công &amp; hoán đổi GT</button>
+          <button class="btn" onclick="downloadGVTemplate()">📄 Xuất mẫu Excel</button>
+          <button class="btn" onclick="document.getElementById('importGVInput').click()">📥 Tải mẫu / Nhập Excel</button>
+          <input type="file" id="importGVInput" accept=".xlsx,.xls,.csv,.txt,.tsv" style="display:none" onchange="importTeachers(event)">
+          <button class="btn" onclick="previewGV()">👁 Xem</button>
+          <button class="btn btn-primary" onclick="printGV()">🖨 In</button>
+          <button class="btn btn-success" onclick="exportGVExcel()">📊 Xuất Excel</button>
+        </div>
+        <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+          Tổng số giáo viên hiển thị: <strong id="gvCount">0</strong> • Hỗ trợ nhập/sửa/xoá trực tiếp giống Google Sheets (mọi thay đổi tự động lưu).
+        </div>
+        <div class="table-wrap">
+          <table class="sheet">
+            <thead>
+              <tr>
+                <th style="width:36px"><input type="checkbox" id="selectAllGV" title="Chọn tất cả" onchange="toggleSelectAllGV(this.checked)"></th>
+                <th style="width:45px">STT</th>
+                <th style="min-width:180px">Họ và tên GV</th>
+                <th style="width:110px">Tổ / Bộ môn</th>
+                <th style="width:125px" title="Có thể nhập nhiều môn cách nhau dấu phẩy, ví dụ: Toán, Tin hoặc Lý, Hóa, KHTN">Dạy môn</th>
+                <th style="width:130px" title="Nhập số buổi GV không tham gia coi, ví dụ: 1, 3 hoặc 2">Buổi không coi</th>
+                <th style="width:130px">Nhiệm vụ / Chức vụ</th>
+                <th style="width:120px">Phòng coi thi</th>
+                <th style="width:120px">Ngày / Ca thi</th>
+                <th style="min-width:140px">Ghi chú</th>
+                <th style="width:55px">Xoá</th>
+              </tr>
+            </thead>
+            <tbody id="gvBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: NHẬP ĐIỂM - THỐNG KÊ -->
+  <section id="tab5" class="tab-panel">
+    <div class="card">
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" onclick="switchSubTab5('subNhapDiem', this)">📝 Nhập điểm</button>
+        <button class="sub-tab-btn" onclick="switchSubTab5('subThongKe', this)">📊 Thống kê điểm</button>
+      </div>
+
+      <!-- SUB-TAB 5.1: NHẬP ĐIỂM -->
+      <div id="subNhapDiem" class="sub-panel active">
+        <div class="toolbar">
+          <label><strong>Phân nhóm:</strong></label>
+          <select id="scGroupMode" onchange="onScGroupModeChange()">
+            <option value="room">Theo phòng thi (đồng bộ Tab 3)</option>
+            <option value="class">Theo lớp học (đồng bộ Tab 3)</option>
+          </select>
+          <label><strong>Khối:</strong></label>
+          <select id="scKhoi" onchange="populateScOptions()">
+            <option value="all">Tất cả khối</option>
+            <option value="6">Khối 6</option>
+            <option value="7">Khối 7</option>
+            <option value="8">Khối 8</option>
+            <option value="9">Khối 9</option>
+          </select>
+          <label><strong id="scRoomLabel">Phòng:</strong></label>
+          <select id="scRoom" onchange="renderScoreTable()"></select>
+          <input type="text" id="searchScore" placeholder="🔍 Tìm SBD, họ tên, lớp..." style="min-width:190px" oninput="renderScoreTable()">
+          <button class="btn btn-danger" id="btnClearSelectedScores" onclick="clearSelectedScoreCells()" disabled>🧹 Xoá điểm vùng chọn (<span id="selectedScoreCount">0</span>)</button>
+          <button class="btn" onclick="clearScoreSelection()">↺ Bỏ chọn</button>
+          <button class="btn" onclick="downloadScoreTemplate()">📄 Xuất file Excel mẫu</button>
+          <button class="btn" onclick="document.getElementById('importScoreInput').click()">📥 Tải file Excel mẫu</button>
+          <input type="file" id="importScoreInput" accept=".xlsx,.xls,.csv,.txt,.tsv" style="display:none" onchange="importScoreExcel(event)">
+          <button class="btn" onclick="previewScoreTable()">👁 Xem</button>
+          <button class="btn btn-primary" onclick="printScoreTable()">🖨 In bảng điểm</button>
+          <button class="btn btn-warning" onclick="exportScoreWord()">📝 Xuất Word</button>
+          <button class="btn btn-success" onclick="exportScoreExcel()">📊 Xuất Excel</button>
+        </div>
+        <div style="font-size:12px;color:#475569;margin-bottom:8px;">
+          Các cột <strong>STT, SBD, Họ và tên, Ngày sinh, Lớp</strong> được đồng bộ từ <strong>Tab 3</strong> (chỉ đọc, không thể sửa/xoá).
+          Các cột môn thi tự động lấy từ <strong>Tab 2 (Khai báo)</strong>.
+          <strong>Kéo chuột</strong> hoặc giữ <strong>Ctrl/Shift + Click</strong> trên các ô điểm để chọn ô/vùng rồi bấm <strong>Xoá điểm vùng chọn</strong> (hoặc phím <strong>Delete</strong>).
+        </div>
+        <div class="table-wrap">
+          <table class="sheet" id="scoreTable">
+            <thead id="scoreThead"></thead>
+            <tbody id="scoreBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 5.2: THỐNG KÊ ĐIỂM -->
+      <div id="subThongKe" class="sub-panel">
+        <div class="toolbar">
+          <label><strong>Phân nhóm:</strong></label>
+          <select id="stGroupMode" onchange="renderScoreStats()">
+            <option value="all">Toàn trường / Điểm thi</option>
+            <option value="khoi">Theo khối</option>
+            <option value="class">Theo lớp học</option>
+            <option value="room">Theo phòng thi</option>
+          </select>
+          <button class="btn btn-primary" onclick="renderScoreStats()">🔄 Cập nhật thống kê</button>
+          <button class="btn btn-success" onclick="exportStatsExcel()">📊 Xuất Excel thống kê</button>
+        </div>
+        <div id="scoreStatsCards" class="stat-grid"></div>
+        <div class="table-wrap" style="max-height:56vh;">
+          <table class="sheet" id="scoreStatsTable">
+            <thead>
+              <tr>
+                <th>Nhóm</th>
+                <th>Môn thi</th>
+                <th>Tổng HS</th>
+                <th>Đã nhập</th>
+                <th>Điểm TB</th>
+                <th>Cao nhất</th>
+                <th>Thấp nhất</th>
+                <th>Giỏi (≥8.0)</th>
+                <th>Khá (6.5-&lt;8)</th>
+                <th>Đạt (5.0-&lt;6.5)</th>
+                <th>Chưa đạt (&lt;5.0)</th>
+              </tr>
+            </thead>
+            <tbody id="scoreStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- PREVIEW MODAL -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><strong id="previewTitle">Xem trước bản in</strong><div style="font-size:11px;font-weight:normal;opacity:0.9;">Mẹo in: Trong hộp thoại In của Chrome/Edge, bỏ tích mục <em>Tiêu đề và chân trang (Headers and footers)</em> để ẩn hoàn toàn dòng trên/dưới.</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-success btn-sm" onclick="printFromModal()">🖨 In ngay</button>
+        <button class="btn btn-danger btn-sm" onclick="closePreview()">✕ Đóng</button>
+      </div>
+    </div>
+    <div class="modal-body" id="previewBody"></div>
+  </div>
+</div>
+
+<!-- HIDDEN PRINT AREA -->
+<div id="printArea"></div>
+<div class="modal-backdrop" id="examSyncModal"><div class="modal" style="width:min(680px,96vw)"><div class="modal-header"><strong>☁ Đồng bộ hai chiều dữ liệu kỳ thi</strong><button class="btn btn-sm" onclick="examSyncClose()">Đóng</button></div><div class="modal-body">
+<p style="font-size:12px">Đồng bộ danh sách học sinh, giáo viên, khai báo kỳ thi và điểm số qua trang <b>KY_THI_SYNC</b> trong Google Sheets. Không ghi đè các trang khác.</p>
+<div class="form-group"><label>OAuth Client ID (Web application)</label><input id="examSyncClient" type="text" style="width:100%" placeholder="...apps.googleusercontent.com"></div>
+<div class="form-group" style="margin-top:10px"><label>Liên kết Google Sheets</label><input id="examSyncUrl" type="text" style="width:100%" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+<div class="toolbar" style="margin-top:12px"><label><input type="checkbox" id="examSyncAuto"> Tự đồng bộ khi có thay đổi</label><label>Kiểm tra mỗi <select id="examSyncInterval"><option value="30">30 giây</option><option value="60" selected>60 giây</option><option value="120">120 giây</option></select></label></div>
+<div class="toolbar"><button class="btn btn-primary" onclick="examSyncLogin()">🔑 Đăng nhập Google</button><button class="btn" onclick="examSyncPull()">📥 Tải từ Sheets</button><button class="btn btn-success" onclick="examSyncPush()">📤 Đẩy lên Sheets</button><button class="btn" onclick="examSyncLogout()">Ngắt kết nối</button></div>
+<p id="examSyncStatus" role="status" style="padding:10px;background:#e0f2fe;border-radius:6px;font-size:12px;white-space:pre-wrap">Chưa kết nối.</p>
+<p style="font-size:11px;color:#475569">Lần đầu cần chọn Tải hoặc Đẩy thủ công. Nếu hai máy thay đổi cùng lúc, chương trình tạm dừng để tránh ghi đè. Sao lưu JSON trước khi đồng bộ.</p></div></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'ky_thi_na_sang_empty_v1';
+
+const DEFAULT_CONFIG = {
+  id: 'default_1',
+  school: 'TRƯỜNG PTDTBT THCS NA SANG',
+  code: '163',
+  branch: 'PHÂN HIỆU NA SANG',
+  examName: 'Kì thi cuối HKI. Năm học: 2026 - 2027',
+  examDate: '... / 12/2026',
+  markDate: '... / 12/2026',
+  coiThi: 'CHỦ TỊCH HỘI ĐỒNG COI THI',
+  chamThi: 'CHỦ TỊCH HỘI ĐỒNG CHẤM THI',
+  rooms: { 6: 4, 7: 4, 8: 4, 9: 4 },
+  sbdStart: { 6: 163060198, 7: 163070227, 8: 163080205, 9: 163090189 },
+  subj678: 'Văn, Toán, T.Anh, KHTN, LS-ĐL',
+  subj9: 'T.Anh, KHTN, LS-ĐL'
+};
+
+const DEFAULT_STUDENTS = [];
+
+const DEFAULT_TEACHERS = [];
+
+let state = {
+  students: [],
+  teachers: [],
+  configs: [],
+  activeConfigId: 'default_1',
+  lastSaved: ''
+};
+
+let lastPrintHTML = '';
+let lastPrintLandscape = false;
+let selectedHS = new Set();
+let selectedGV = new Set();
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function saveState() {
+  state.lastSaved = new Date().toLocaleTimeString('vi-VN');
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.getElementById('saveStatus').textContent = '✓ Đã tự động lưu lúc ' + state.lastSaved;
+      if (typeof window.examSyncChanged === 'function') window.examSyncChanged();
+  } catch (e) {
+    document.getElementById('saveStatus').textContent = '⚠ Không lưu được localStorage';
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.students)) {
+        state = parsed;
+      }
+    }
+  } catch (e) {}
+  if (!state.configs || !state.configs.length) {
+    state.configs = [JSON.parse(JSON.stringify(DEFAULT_CONFIG))];
+    state.activeConfigId = DEFAULT_CONFIG.id;
+  }
+  if (!state.students || !state.students.length) {
+    state.students = [];
+  }
+  if (!Array.isArray(state.teachers) || !state.teachers.length) {
+    state.teachers = [];
+  }
+  if (state.lastSaved) {
+    document.getElementById('saveStatus').textContent = '✓ Đã lưu lần cuối: ' + state.lastSaved;
+  }
+}
+
+function getActiveConfig() {
+  return state.configs.find(c => c.id === state.activeConfigId) || state.configs[0];
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'tab3') {
+    populateRoomOptions();
+    renderTab3Summary();
+  }
+  if (id === 'tab4') {
+    populateSdOptions();
+    renderSoDoPreviewInline();
+    renderTeachers();
+  }
+  if (id === 'tab5') {
+    populateScOptions();
+    renderScoreTable();
+    renderScoreStats();
+  }
+}
+
+/* ==================== TAB 1: STUDENTS ==================== */
+function getFilteredStudents() {
+  const q = (document.getElementById('searchHS').value || '').toLowerCase().trim();
+  const k = document.getElementById('filterKhoi').value;
+  return state.students
+    .map((s, idx) => ({ ...s, _idx: idx }))
+    .filter(s => {
+      if (k !== 'all' && String(s.cls || '').trim().charAt(0) !== k) return false;
+      if (!q) return true;
+      return [s.sbd, s.name, s.cls, s.dob, s.nsinh, s.noio].join(' ').toLowerCase().includes(q);
+    });
+}
+
+function renderStudents() {
+  const list = getFilteredStudents();
+  document.getElementById('hsCount').textContent = list.length;
+  const tbody = document.getElementById('hsBody');
+  tbody.innerHTML = list.map((s, i) => `
+    <tr>
+      <td style="text-align:center"><input type="checkbox" class="hs-check" data-idx="${s._idx}" ${selectedHS.has(s._idx) ? 'checked' : ''} onchange="toggleSelectHS(${s._idx}, this.checked)"></td>
+      <td style="text-align:center">${i + 1}</td>
+      <td><input type="text" value="${esc(s.sbd)}" onchange="updateStudent(${s._idx},'sbd',this.value)"></td>
+      <td><input type="text" value="${esc(s.name)}" onchange="updateStudent(${s._idx},'name',this.value)"></td>
+      <td><input type="text" value="${esc(s.dob)}" onchange="updateStudent(${s._idx},'dob',this.value)"></td>
+      <td>
+        <select onchange="updateStudent(${s._idx},'gender',this.value)">
+          <option value="Nam" ${s.gender==='Nam'?'selected':''}>Nam</option>
+          <option value="Nữ" ${s.gender==='Nữ'?'selected':''}>Nữ</option>
+        </select>
+      </td>
+      <td><input type="text" value="${esc(s.cls)}" onchange="updateStudent(${s._idx},'cls',this.value)"></td>
+      <td><input type="text" value="${esc(s.nsinh)}" onchange="updateStudent(${s._idx},'nsinh',this.value)"></td>
+      <td><input type="text" value="${esc(s.noio)}" onchange="updateStudent(${s._idx},'noio',this.value)"></td>
+      <td style="text-align:center"><button class="btn btn-danger btn-sm" onclick="deleteStudent(${s._idx})">✕</button></td>
+    </tr>
+  `).join('');
+  updateSelectedUI();
+}
+
+function toggleSelectHS(idx, checked) {
+  if (checked) selectedHS.add(idx);
+  else selectedHS.delete(idx);
+  updateSelectedUI();
+}
+
+function toggleSelectAllHS(checked) {
+  const list = getFilteredStudents();
+  list.forEach(s => {
+    if (checked) selectedHS.add(s._idx);
+    else selectedHS.delete(s._idx);
+  });
+  renderStudents();
+}
+
+function updateSelectedUI() {
+  const list = getFilteredStudents();
+  const visibleSelected = list.filter(s => selectedHS.has(s._idx)).length;
+  const selectAllEl = document.getElementById('selectAllHS');
+  if (selectAllEl) {
+    selectAllEl.checked = list.length > 0 && visibleSelected === list.length;
+    selectAllEl.indeterminate = visibleSelected > 0 && visibleSelected < list.length;
+  }
+  const countEl = document.getElementById('selectedCount');
+  const btnEl = document.getElementById('btnDeleteSelected');
+  if (countEl) countEl.textContent = selectedHS.size;
+  if (btnEl) btnEl.disabled = selectedHS.size === 0;
+}
+
+function deleteSelectedStudents() {
+  if (selectedHS.size === 0) return;
+  if (!confirm(`Bạn có chắc chắn muốn xoá ${selectedHS.size} học sinh đã chọn?`)) return;
+  const toDelete = Array.from(selectedHS).sort((a, b) => b - a);
+  toDelete.forEach(idx => {
+    if (idx >= 0 && idx < state.students.length) state.students.splice(idx, 1);
+  });
+  const count = toDelete.length;
+  selectedHS.clear();
+  saveState();
+  renderStudents();
+  showToast(`Đã xoá ${count} học sinh đã chọn`);
+}
+
+function esc(v) { return String(v ?? '').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+function updateStudent(idx, field, val) {
+  if (state.students[idx]) {
+    state.students[idx][field] = val.trim();
+    saveState();
+  }
+}
+
+function addStudentRow() {
+  state.students.push({ sbd: '', name: '', dob: '', gender: 'Nam', cls: '6N1', nsinh: '', noio: '' });
+  saveState();
+  renderStudents();
+  showToast('Đã thêm 1 dòng học sinh mới');
+}
+
+function deleteStudent(idx) {
+  if (!confirm('Xóa học sinh này?')) return;
+  state.students.splice(idx, 1);
+  selectedHS.clear();
+  saveState();
+  renderStudents();
+  showToast('Đã xóa học sinh');
+}
+
+function autoAssignSBD() {
+  const cfg = getActiveConfig();
+  [6, 7, 8, 9].forEach(k => {
+    let start = Number(cfg.sbdStart[k] || 163000001);
+    state.students.forEach(s => {
+      if (String(s.cls || '').trim().charAt(0) === String(k)) {
+        s.sbd = String(start++);
+      }
+    });
+  });
+  saveState();
+  renderStudents();
+  showToast('Đã tự động gán SBD theo cấu hình Tab 2');
+}
+
+function downloadTemplate() {
+  const rows = [
+    ['SBD', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'Lớp', 'Nơi sinh', 'Nơi ở'],
+  ];
+  if (typeof XLSX !== 'undefined') {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 13 }, { wch: 26 }, { wch: 13 }, { wch: 10 }, { wch: 8 }, { wch: 24 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Danh_Sach_HS');
+    XLSX.writeFile(wb, 'Mau_Danh_Sach_HS.xlsx');
+    showToast('Đã xuất tệp mẫu Excel (.xlsx)');
+  } else {
+    // Fallback khi không có mạng (không tải được SheetJS)
+    const tbl = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}th,td{border:1px solid #000;padding:4px 6px;}</style></head><body><table>` +
+      rows.map((r, i) => '<tr>' + r.map(c => i === 0 ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('') + '</tr>').join('') +
+      '</table></body></html>';
+    downloadBlob(tbl, 'Mau_Danh_Sach_HS.xls', 'application/vnd.ms-excel;charset=utf-8;');
+    showToast('Đã xuất tệp mẫu Excel (.xls)');
+  }
+}
+
+function importStudents(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+  // Nếu là tệp Excel (.xlsx, .xls) và đã có SheetJS
+  if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false });
+        let added = 0;
+        for (let i = 1; i < rows.length; i++) {
+          const cols = (rows[i] || []).map(c => String(c ?? '').trim());
+          if (cols.length >= 2 && (cols[1] || cols[0])) {
+            state.students.push({
+              sbd: cols[0] || '', name: cols[1] || '', dob: cols[2] || '',
+              gender: cols[3] || 'Nam', cls: cols[4] || '', nsinh: cols[5] || '', noio: cols[6] || ''
+            });
+            added++;
+          }
+        }
+        saveState();
+        renderStudents();
+        showToast('Đã nhập ' + added + ' học sinh từ Excel');
+      } catch (err) {
+        alert('Không đọc được tệp Excel: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+    ev.target.value = '';
+    return;
+  }
+
+  // Fallback đọc CSV / TSV / TXT hoặc bảng HTML .xls khi offline
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    let added = 0;
+    if (/<table/i.test(text)) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(text, 'text/html');
+      const trs = Array.from(doc.querySelectorAll('tr'));
+      for (let i = 1; i < trs.length; i++) {
+        const cols = Array.from(trs[i].querySelectorAll('td, th')).map(td => td.textContent.trim());
+        if (cols.length >= 2 && (cols[1] || cols[0])) {
+          state.students.push({
+            sbd: cols[0] || '', name: cols[1] || '', dob: cols[2] || '',
+            gender: cols[3] || 'Nam', cls: cols[4] || '', nsinh: cols[5] || '', noio: cols[6] || ''
+          });
+          added++;
+        }
+      }
+    } else {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      for (let i = 1; i < lines.length; i++) {
+        const sep = lines[i].includes('\t') ? '\t' : ',';
+        const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length >= 2 && (cols[1] || cols[0])) {
+          state.students.push({
+            sbd: cols[0] || '', name: cols[1] || '', dob: cols[2] || '',
+            gender: cols[3] || 'Nam', cls: cols[4] || '', nsinh: cols[5] || '', noio: cols[6] || ''
+          });
+          added++;
+        }
+      }
+    }
+    saveState();
+    renderStudents();
+    showToast('Đã nhập ' + added + ' học sinh từ tệp');
+  };
+  reader.readAsText(file, 'utf-8');
+  ev.target.value = '';
+}
+
+function buildTab1HTML() {
+  const cfg = getActiveConfig();
+  const list = getFilteredStudents();
+  const rows = list.map((s, i) => `
+    <tr>
+      <td style="text-align:center">${i+1}</td>
+      <td style="text-align:center">${esc(s.sbd)}</td>
+      <td>${esc(s.name)}</td>
+      <td style="text-align:center">${esc(s.dob)}</td>
+      <td style="text-align:center">${esc(s.gender)}</td>
+      <td style="text-align:center">${esc(s.cls)}</td>
+      <td>${esc(s.nsinh)}</td>
+      <td>${esc(s.noio)}</td>
+    </tr>`).join('');
+  return `<div class="doc-page">
+    <div style="text-align:center;margin-bottom:8px;">
+      <strong>${esc(cfg.school)} — ${esc(cfg.branch)}</strong><br>
+      <strong style="font-size:15px;">DANH SÁCH HỌC SINH DỰ THI</strong><br>
+      <em>${esc(cfg.examName)}</em>
+    </div>
+    <table>
+      <thead><tr><th>STT</th><th>SBD</th><th>Họ và tên</th><th>Ngày sinh</th><th>Giới tính</th><th>Lớp</th><th>Nơi sinh</th><th>Nơi ở</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p><strong>Tổng số: ${list.length} học sinh</strong></p>
+  </div>`;
+}
+
+function previewTab1() {
+  openPreview('Xem trước Danh sách Học sinh', buildTab1HTML(), false);
+}
+
+function printTab1() {
+  executePrint(buildTab1HTML(), false);
+}
+
+function exportStudentsExcel() {
+  const html = `<html><head><meta charset="utf-8"></head><body>${buildTab1HTML()}</body></html>`;
+  downloadBlob(html, 'Danh_Sach_HS_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+}
+
+/* ==================== TAB 2: CONFIG ==================== */
+function loadConfigToForm() {
+  const cfg = getActiveConfig();
+  document.getElementById('headerSub').textContent = `${cfg.school} (Mã ${cfg.code}) — ${cfg.branch}`;
+  document.getElementById('cfgSchool').value = cfg.school || '';
+  document.getElementById('cfgCode').value = cfg.code || '';
+  document.getElementById('cfgBranch').value = cfg.branch || '';
+  document.getElementById('cfgExamName').value = cfg.examName || '';
+  document.getElementById('cfgExamDate').value = cfg.examDate || '';
+  document.getElementById('cfgMarkDate').value = cfg.markDate || '';
+  document.getElementById('cfgCoiThi').value = cfg.coiThi || '';
+  document.getElementById('cfgChamThi').value = cfg.chamThi || '';
+  document.getElementById('cfgP6').value = cfg.rooms?.[6] ?? 4;
+  document.getElementById('cfgP7').value = cfg.rooms?.[7] ?? 4;
+  document.getElementById('cfgP8').value = cfg.rooms?.[8] ?? 4;
+  document.getElementById('cfgP9').value = cfg.rooms?.[9] ?? 4;
+  document.getElementById('cfgSBD6').value = cfg.sbdStart?.[6] ?? 163060198;
+  document.getElementById('cfgSBD7').value = cfg.sbdStart?.[7] ?? 163070227;
+  document.getElementById('cfgSBD8').value = cfg.sbdStart?.[8] ?? 163080205;
+  document.getElementById('cfgSBD9').value = cfg.sbdStart?.[9] ?? 163090189;
+  document.getElementById('cfgSubj678').value = cfg.subj678 || 'Văn, Toán, T.Anh, KHTN, LS-ĐL';
+  document.getElementById('cfgSubj9').value = cfg.subj9 || 'T.Anh, KHTN, LS-ĐL';
+  renderConfigList();
+}
+
+function saveExamConfig() {
+  const cfg = getActiveConfig();
+  cfg.school = document.getElementById('cfgSchool').value.trim();
+  cfg.code = document.getElementById('cfgCode').value.trim();
+  cfg.branch = document.getElementById('cfgBranch').value.trim();
+  cfg.examName = document.getElementById('cfgExamName').value.trim();
+  cfg.examDate = document.getElementById('cfgExamDate').value.trim();
+  cfg.markDate = document.getElementById('cfgMarkDate').value.trim();
+  cfg.coiThi = document.getElementById('cfgCoiThi').value.trim();
+  cfg.chamThi = document.getElementById('cfgChamThi').value.trim();
+  cfg.rooms = {
+    6: Math.max(1, Number(document.getElementById('cfgP6').value) || 4),
+    7: Math.max(1, Number(document.getElementById('cfgP7').value) || 4),
+    8: Math.max(1, Number(document.getElementById('cfgP8').value) || 4),
+    9: Math.max(1, Number(document.getElementById('cfgP9').value) || 4)
+  };
+  cfg.sbdStart = {
+    6: Number(document.getElementById('cfgSBD6').value) || 163060198,
+    7: Number(document.getElementById('cfgSBD7').value) || 163070227,
+    8: Number(document.getElementById('cfgSBD8').value) || 163080205,
+    9: Number(document.getElementById('cfgSBD9').value) || 163090189
+  };
+  cfg.subj678 = document.getElementById('cfgSubj678').value.trim();
+  cfg.subj9 = document.getElementById('cfgSubj9').value.trim();
+  saveState();
+  loadConfigToForm();
+  showToast('✓ Đã lưu khai báo kì thi thành công!');
+}
+
+function addNewExamConfig() {
+  const newCfg = JSON.parse(JSON.stringify(getActiveConfig()));
+  newCfg.id = 'cfg_' + Date.now();
+  newCfg.examName = newCfg.examName + ' (Bản mới)';
+  state.configs.push(newCfg);
+  state.activeConfigId = newCfg.id;
+  saveState();
+  loadConfigToForm();
+  showToast('Đã tạo đợt khai báo mới');
+}
+
+function selectConfig(id) {
+  state.activeConfigId = id;
+  saveState();
+  loadConfigToForm();
+  showToast('Đã chuyển đợt khai báo');
+}
+
+function deleteConfig(id) {
+  if (state.configs.length <= 1) return alert('Phải giữ lại ít nhất 1 khai báo!');
+  if (!confirm('Xóa đợt khai báo này?')) return;
+  state.configs = state.configs.filter(c => c.id !== id);
+  state.activeConfigId = state.configs[0].id;
+  saveState();
+  loadConfigToForm();
+  showToast('Đã xóa khai báo');
+}
+
+function renderConfigList() {
+  const tbody = document.getElementById('cfgListBody');
+  tbody.innerHTML = state.configs.map((c, i) => `
+    <tr>
+      <td style="text-align:center">${i+1}</td>
+      <td>${esc(c.school)}</td>
+      <td>${esc(c.branch)}</td>
+      <td>${esc(c.examName)} ${c.id===state.activeConfigId?'<strong style="color:#0f766e;">(Đang chọn)</strong>':''}</td>
+      <td style="text-align:center">${esc(c.examDate)}</td>
+      <td style="text-align:center">${esc(c.markDate)}</td>
+      <td style="text-align:center">${c.rooms?.[6]}-${c.rooms?.[7]}-${c.rooms?.[8]}-${c.rooms?.[9]}</td>
+      <td style="text-align:center;white-space:nowrap;">
+        <button class="btn btn-sm" onclick="selectConfig('${c.id}')">Chọn</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteConfig('${c.id}')">Xoá</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function exportConfigExcel() {
+  const rows = state.configs.map((c, i) => `<tr><td>${i+1}</td><td>${esc(c.school)}</td><td>${esc(c.branch)}</td><td>${esc(c.examName)}</td><td>${esc(c.examDate)}</td><td>${esc(c.markDate)}</td></tr>`).join('');
+  const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><tr><th>STT</th><th>Đơn vị</th><th>Phân hiệu</th><th>Kì thi</th><th>Ngày thi</th><th>Ngày chấm</th></tr>${rows}</table></body></html>`;
+  downloadBlob(html, 'Khai_Bao_Ky_Thi.xls', 'application/vnd.ms-excel;charset=utf-8;');
+}
+
+/* ==================== TAB 3: REPORTS ==================== */
+function getGroupMode() {
+  const el = document.getElementById('groupMode');
+  return el ? el.value : 'class';
+}
+
+function onGroupModeChange() {
+  const mode = getGroupMode();
+  const lbl = document.getElementById('repRoomLabel');
+  if (lbl) lbl.textContent = mode === 'class' ? 'Lớp:' : 'Phòng:';
+  populateRoomOptions();
+}
+
+function getRoomGroups() {
+  const cfg = getActiveConfig();
+  const groups = [];
+  [6, 7, 8, 9].forEach(k => {
+    const subs = state.students.filter(s => String(s.cls || '').trim().charAt(0) === String(k));
+    const nRooms = Math.max(1, Number(cfg.rooms?.[k] || 4));
+    const base = Math.floor(subs.length / nRooms);
+    const rem = subs.length % nRooms;
+    let idx = 0;
+    for (let r = 1; r <= nRooms; r++) {
+      const sz = base + (r <= rem ? 1 : 0);
+      const list = subs.slice(idx, idx + sz);
+      idx += sz;
+      groups.push({ mode: 'room', khoi: k, room: r, cls: '', students: list });
+    }
+  });
+  return groups;
+}
+
+function getClassGroups() {
+  const map = new Map();
+  state.students.forEach(s => {
+    const cls = String(s.cls || '').trim() || 'Chưa phân lớp';
+    if (!map.has(cls)) map.set(cls, []);
+    map.get(cls).push(s);
+  });
+  const classNames = Array.from(map.keys()).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+  return classNames.map(cls => {
+    const kChar = cls.charAt(0);
+    const khoi = ['6', '7', '8', '9'].includes(kChar) ? Number(kChar) : 6;
+    return { mode: 'class', khoi, room: 0, cls, students: map.get(cls) };
+  });
+}
+
+function getCurrentGroups() {
+  return getGroupMode() === 'class' ? getClassGroups() : getRoomGroups();
+}
+
+function populateRoomOptions() {
+  const mode = getGroupMode();
+  const kSel = document.getElementById('repKhoi').value;
+  const rSel = document.getElementById('repRoom');
+  const groups = getCurrentGroups().filter(g => kSel === 'all' || String(g.khoi) === kSel);
+  if (mode === 'class') {
+    rSel.innerHTML = `<option value="all">Tất cả lớp (${groups.length})</option>` +
+      groups.map(g => `<option value="cls_${esc(g.cls)}">Lớp ${esc(g.cls)} (${g.students.length} HS)</option>`).join('');
+  } else {
+    rSel.innerHTML = `<option value="all">Tất cả phòng (${groups.length})</option>` +
+      groups.map(g => `<option value="${g.khoi}_${g.room}">Khối ${g.khoi} - Phòng ${String(g.room).padStart(2,'0')} (${g.students.length} HS)</option>`).join('');
+  }
+  renderTab3Summary();
+}
+
+function getSelectedGroups() {
+  const mode = getGroupMode();
+  const kSel = document.getElementById('repKhoi').value;
+  const rSel = document.getElementById('repRoom').value;
+  return getCurrentGroups().filter(g => {
+    if (kSel !== 'all' && String(g.khoi) !== kSel) return false;
+    if (rSel !== 'all') {
+      const key = mode === 'class' ? `cls_${g.cls}` : `${g.khoi}_${g.room}`;
+      if (key !== rSel) return false;
+    }
+    return true;
+  });
+}
+
+function renderTab3Summary() {
+  const mode = getGroupMode();
+  const groups = getSelectedGroups();
+  const total = groups.reduce((s, g) => s + g.students.length, 0);
+  const unitLabel = mode === 'class' ? 'lớp' : 'phòng thi';
+  document.getElementById('tab3Summary').innerHTML = `
+    <div style="font-size:13px;color:#334155;">
+      Tổng cộng: <strong>${groups.length} ${unitLabel}</strong> — <strong>${total} học sinh</strong>. Chọn loại biểu mẫu, Phân nhóm, Khối/${mode === 'class' ? 'Lớp' : 'Phòng'} rồi bấm <strong>Xem</strong>, <strong>In (A4)</strong>, <strong>Xuất Word</strong> hoặc <strong>Xuất Excel</strong>.
+    </div>`;
+}
+
+function buildTab3HTML() {
+  const cfg = getActiveConfig();
+  const type = document.getElementById('reportType').value;
+  const groups = getSelectedGroups();
+  const isLandscape = (type === 'bang_ghi_ten');
+
+  const pages = groups.map(g => {
+    const isClass = g.mode === 'class';
+    const sbdTu = g.students[0]?.sbd || '........';
+    const sbdDen = g.students[g.students.length - 1]?.sbd || '........';
+    const roomStr = String(g.room).padStart(2, '0');
+    const rightInfo = isClass
+      ? `Lớp: <strong>${esc(g.cls)}</strong> (Khối ${g.khoi})<br>Sĩ số: <strong>${g.students.length}</strong> học sinh`
+      : `Phòng thi số: <strong>${roomStr}</strong><br>Từ SBD: <strong>${esc(sbdTu)}</strong> đến SBD: <strong>${esc(sbdDen)}</strong>`;
+    const rightInfoDS = isClass
+      ? `Khối: <strong>${g.khoi}</strong> – Lớp: <strong>${esc(g.cls)}</strong><br>Sĩ số: <strong>${g.students.length}</strong> HS<br>SBD: <strong>${esc(sbdTu)}</strong> – <strong>${esc(sbdDen)}</strong>`
+      : `Khối: <strong>${g.khoi}</strong> – Phòng: <strong>${roomStr}</strong><br>Từ SBD: <strong>${esc(sbdTu)}</strong> đến SBD:<br><strong>${esc(sbdDen)}</strong>`;
+
+    const subjStr = (g.khoi === 9 ? cfg.subj9 : cfg.subj678) || '';
+    const subjs = subjStr.split(',').map(s => s.trim()).filter(Boolean);
+
+    if (type === 'bang_ghi_ten') {
+      const signHdr = subjs.map(m => `<th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:3px 2px;">${esc(m)}</th>`).join('');
+      const rows = g.students.map((s, i) => `
+        <tr>
+          <td style="border:1px solid #000;text-align:center;padding:2px 3px;">${i+1}</td>
+          <td style="border:1px solid #000;text-align:center;padding:2px 4px;white-space:nowrap;">${esc(s.sbd)}</td>
+          ${subjs.map(() => `<td style="border:1px solid #000;padding:2px;">&nbsp;</td>`).join('')}
+          <td style="border:1px solid #000;padding:2px 5px;white-space:nowrap;">${esc(s.name)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:2px 3px;">${esc(s.cls)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:2px 4px;white-space:nowrap;">${esc(s.dob)}</td>
+          <td style="border:1px solid #000;padding:2px 4px;">${esc(s.nsinh)}</td>
+          <td style="border:1px solid #000;padding:2px 4px;">${esc(s.noio)}</td>
+          ${subjs.map(() => `<td style="border:1px solid #000;padding:2px;">&nbsp;</td>`).join('')}
+        </tr>`).join('');
+      return `<div class="doc-page">
+        <table class="doc-header-tbl" style="width:100%;border-collapse:collapse;border:none;margin-bottom:6px;">
+          <tr>
+            <td style="width:28%;border:none;text-align:center;vertical-align:top;font-size:11.5px;line-height:1.35;">
+              <strong>${esc(cfg.school)}</strong><br>
+              <strong>${esc(cfg.branch)}</strong>
+            </td>
+            <td style="width:44%;border:none;text-align:center;vertical-align:top;font-size:11.5px;line-height:1.35;">
+              <strong style="font-size:14px;">BẢNG GHI TÊN, GHI ĐIỂM ${isClass ? `LỚP ${esc(g.cls)}` : `KHỐI ${g.khoi}`}</strong><br>
+              <strong>${esc(cfg.examName)}</strong>
+            </td>
+            <td style="width:28%;border:none;text-align:left;vertical-align:top;font-size:11.5px;line-height:1.35;padding-left:8px;">
+              ${rightInfo}
+            </td>
+          </tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #000;font-size:10.5px;">
+          <thead>
+            <tr>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;width:30px;">Số TT</th>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;width:72px;">Số BD</th>
+              <th colspan="${subjs.length}" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;">Thí sinh ký tên khi thi</th>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;min-width:135px;">Họ và tên thí sinh</th>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;width:36px;">Lớp</th>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;width:68px;">Ngày sinh</th>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;min-width:110px;">Nơi sinh</th>
+              <th rowspan="2" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;min-width:75px;">Nơi ở</th>
+              <th colspan="${subjs.length}" style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;">Điểm số các bài thi</th>
+            </tr>
+            <tr>${signHdr}${signHdr}</tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <table class="doc-footer-tbl" style="width:100%;border-collapse:collapse;border:none;margin-top:14px;">
+          <tr>
+            <td style="width:50%;border:none;text-align:center;font-size:11.5px;line-height:1.4;">
+              <em>Ngày ${esc(cfg.examDate)}</em><br>
+              <strong>${esc(cfg.coiThi)}</strong>
+            </td>
+            <td style="width:50%;border:none;text-align:center;font-size:11.5px;line-height:1.4;">
+              <em>Ngày ${esc(cfg.markDate)}</em><br>
+              <strong>${esc(cfg.chamThi)}</strong>
+            </td>
+          </tr>
+        </table>
+      </div>`;
+    } else {
+      const hasFull = (type === 'ds_full');
+      const rows = g.students.map((s, i) => `
+        <tr>
+          <td style="border:1px solid #000;text-align:center;padding:3px 4px;">${i+1}</td>
+          <td style="border:1px solid #000;text-align:center;padding:3px 6px;white-space:nowrap;">${esc(s.sbd)}</td>
+          <td style="border:1px solid #000;padding:3px 6px;">${esc(s.name)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:3px 5px;white-space:nowrap;">${esc(s.dob)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:3px 4px;">${esc(s.gender)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:3px 4px;">${esc(s.cls)}</td>
+          ${hasFull ? `<td style="border:1px solid #000;padding:3px 5px;">${esc(s.nsinh)}</td><td style="border:1px solid #000;padding:3px 5px;">${esc(s.noio)}</td>` : ''}
+          <td style="border:1px solid #000;padding:3px 5px;">&nbsp;</td>
+        </tr>`).join('');
+      return `<div class="doc-page">
+        <table class="doc-header-tbl" style="width:100%;border-collapse:collapse;border:none;margin-bottom:8px;">
+          <tr>
+            <td style="width:31%;border:none;text-align:center;vertical-align:top;font-size:12px;line-height:1.35;">
+              <strong>${esc(cfg.school)} (mã ${esc(cfg.code)})</strong><br>
+              <strong>${esc(cfg.branch)}</strong>
+            </td>
+            <td style="width:41%;border:none;text-align:center;vertical-align:top;font-size:12px;line-height:1.35;">
+              <strong style="font-size:14.5px;">${isClass ? `DANH SÁCH HỌC SINH LỚP ${esc(g.cls)}` : 'DANH SÁCH THÍ SINH PHÒNG KIỂM TRA'}</strong><br>
+              <strong>${esc(cfg.examName)}</strong><br>
+              <em>Ngày thi: ${esc(cfg.examDate)}</em>
+            </td>
+            <td style="width:28%;border:none;text-align:left;vertical-align:top;font-size:12px;line-height:1.35;padding-left:8px;">
+              ${rightInfoDS}
+            </td>
+          </tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #000;font-size:11.5px;">
+          <thead>
+            <tr>
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;width:36px;">STT</th>
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;width:85px;">Số báo danh</th>
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;">Họ và tên</th>
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;width:78px;">Ngày sinh</th>
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;width:58px;">Giới tính</th>
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;width:44px;">Lớp</th>
+              ${hasFull ? '<th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;">Nơi sinh</th><th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;">Nơi ở</th>' : ''}
+              <th style="border:1px solid #000;background:#fff;text-align:center;font-weight:bold;padding:4px;width:65px;">Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p style="margin-top:8px;font-size:12px;">Tổng số học sinh: <strong>${g.students.length}</strong> &nbsp;|&nbsp; Có mặt: ............ &nbsp;|&nbsp; Vắng: ............</p>
+      </div>`;
+    }
+  }).join('');
+
+  return { html: pages, landscape: isLandscape };
+}
+
+function previewTab3() {
+  const res = buildTab3HTML();
+  openPreview(getGroupMode() === 'class' ? 'Xem trước biểu mẫu theo lớp' : 'Xem trước biểu mẫu phòng thi', res.html, res.landscape);
+}
+
+function printTab3() {
+  const res = buildTab3HTML();
+  executePrint(res.html, res.landscape);
+}
+
+function exportTab3Word() {
+  const res = buildTab3HTML();
+  const isClass = getGroupMode() === 'class';
+  const pageSize = res.landscape ? '29.7cm 21.0cm' : '21.0cm 29.7cm';
+  const pageOrient = res.landscape ? 'landscape' : 'portrait';
+  const tmpDiv = document.createElement('div');
+  tmpDiv.innerHTML = res.html;
+  const pages = Array.from(tmpDiv.querySelectorAll('.doc-page'));
+  let sectionCSS = '';
+  let wordBody = '';
+  pages.forEach((p, i) => {
+    const secName = 'WordSection' + (i + 1);
+    sectionCSS += `
+  @page ${secName} {
+    size: ${pageSize};
+    mso-page-orientation: ${pageOrient};
+    margin: 0.8cm 0.8cm 0.8cm 0.8cm;
+    mso-header-margin: 0cm;
+    mso-footer-margin: 0cm;
+    mso-header: none;
+    mso-footer: none;
+  }
+  div.${secName} { page: ${secName}; }`;
+    if (i > 0) {
+      wordBody += '\n<br clear="all" style="page-break-before:always;mso-break-type:section-break">\n';
+    }
+    wordBody += `<div class="${secName}">${p.innerHTML}</div>`;
+  });
+  const wordHTML = `
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<!--[if gte mso 9]>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page {
+    size: ${pageSize};
+    mso-page-orientation: ${pageOrient};
+    margin: 0.8cm 0.8cm 0.8cm 0.8cm;
+    mso-header-margin: 0cm;
+    mso-footer-margin: 0cm;
+  }${sectionCSS}
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: ${res.landscape ? '9.5pt' : '11pt'};
+    color: #000;
+    margin: 0;
+    padding: 0;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: auto;
+  }
+  th, td {
+    border: 1px solid #000;
+    padding: ${res.landscape ? '2.5pt 3pt' : '3pt 4pt'};
+    font-size: ${res.landscape ? '9pt' : '10.5pt'};
+    vertical-align: middle;
+  }
+  th {
+    background-color: #ffffff;
+    font-weight: bold;
+    text-align: center;
+  }
+  .doc-header-tbl td, .doc-footer-tbl td {
+    border: none !important;
+    padding: 2pt 4pt;
+    vertical-align: top;
+  }
+</style>
+</head>
+<body>
+${wordBody}
+</body>
+</html>`;
+  const fname = res.landscape
+    ? (isClass ? 'Bang_Ghi_Ten_Theo_Lop_Na_Sang.doc' : 'Bang_Ghi_Ten_Ghi_Diem_Na_Sang.doc')
+    : (isClass ? 'Danh_Sach_Theo_Lop_Na_Sang.doc' : 'Danh_Sach_Phong_Thi_Na_Sang.doc');
+  downloadBlob(wordHTML, fname, 'application/msword;charset=utf-8;');
+}
+
+function exportTab3Excel() {
+  const cfg = getActiveConfig();
+  const type = document.getElementById('reportType').value;
+  const isClass = getGroupMode() === 'class';
+  const groups = getSelectedGroups();
+  if (!groups.length) return showToast('Không có dữ liệu để xuất');
+
+  if (typeof XLSX !== 'undefined') {
+    const wb = XLSX.utils.book_new();
+    groups.forEach(g => {
+      const roomStr = String(g.room).padStart(2, '0');
+      const sbdTu = g.students[0]?.sbd || '........';
+      const sbdDen = g.students[g.students.length - 1]?.sbd || '........';
+      const subjStr = (g.khoi === 9 ? cfg.subj9 : cfg.subj678) || '';
+      const subjs = subjStr.split(',').map(s => s.trim()).filter(Boolean);
+      const aoa = [];
+
+      if (type === 'bang_ghi_ten') {
+        aoa.push([
+          `${cfg.school} - ${cfg.branch}`, '', '',
+          `BẢNG GHI TÊN, GHI ĐIỂM ${isClass ? `LỚP ${g.cls}` : `KHỐI ${g.khoi}`}`, '', '',
+          isClass ? `Lớp: ${g.cls} (${g.students.length} HS)` : `Phòng thi số: ${roomStr}`
+        ]);
+        aoa.push(['', '', '', cfg.examName, '', '', `Từ SBD: ${sbdTu} đến ${sbdDen}`]);
+        aoa.push([]);
+        const hdr1 = ['Số TT', 'Số BD', 'Thí sinh ký tên khi thi', ...subjs.slice(1).map(() => ''), 'Họ và tên thí sinh', 'Lớp', 'Ngày sinh', 'Nơi sinh', 'Nơi ở', 'Điểm số các bài thi', ...subjs.slice(1).map(() => '')];
+        const hdr2 = ['', '', ...subjs, '', '', '', '', '', ...subjs];
+        aoa.push(hdr1, hdr2);
+        g.students.forEach((s, i) => {
+          aoa.push([i + 1, s.sbd, ...subjs.map(() => ''), s.name, s.cls, s.dob, s.nsinh, s.noio, ...subjs.map(() => '')]);
+        });
+        aoa.push([]);
+        aoa.push(['', '', `Ngày ${cfg.examDate}`, '', '', '', '', `Ngày ${cfg.markDate}`]);
+        aoa.push(['', '', cfg.coiThi, '', '', '', '', cfg.chamThi]);
+      } else {
+        const hasFull = (type === 'ds_full');
+        aoa.push([
+          `${cfg.school} (mã ${cfg.code})`, '',
+          isClass ? `DANH SÁCH HỌC SINH LỚP ${g.cls}` : `DANH SÁCH THÍ SINH PHÒNG KIỂM TRA`, '', '',
+          isClass ? `Khối ${g.khoi} - Lớp ${g.cls}` : `Khối ${g.khoi} - Phòng ${roomStr}`
+        ]);
+        aoa.push([cfg.branch, '', `${cfg.examName} - Ngày thi: ${cfg.examDate}`, '', '', `Từ SBD: ${sbdTu} đến ${sbdDen}`]);
+        aoa.push([]);
+        const hdr = ['STT', 'Số báo danh', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'Lớp'];
+        if (hasFull) hdr.push('Nơi sinh', 'Nơi ở');
+        hdr.push('Ghi chú');
+        aoa.push(hdr);
+        g.students.forEach((s, i) => {
+          const row = [i + 1, s.sbd, s.name, s.dob, s.gender, s.cls];
+          if (hasFull) row.push(s.nsinh, s.noio);
+          row.push('');
+          aoa.push(row);
+        });
+        aoa.push([]);
+        aoa.push([`Tổng số học sinh: ${g.students.length} | Có mặt: .......... | Vắng: ..........`]);
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const sheetName = (isClass ? `Lop_${g.cls}` : `K${g.khoi}_P${roomStr}`).replace(/[\\/?*[\]]/g, '').slice(0, 31);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    });
+    const fileName = type === 'bang_ghi_ten'
+      ? (isClass ? 'Bang_Ghi_Ten_Theo_Lop_Na_Sang.xlsx' : 'Bang_Ghi_Ten_Theo_Phong_Na_Sang.xlsx')
+      : (isClass ? 'Danh_Sach_Theo_Lop_Na_Sang.xlsx' : 'Danh_Sach_Theo_Phong_Na_Sang.xlsx');
+    XLSX.writeFile(wb, fileName);
+    showToast(`Đã xuất Excel tách riêng ${groups.length} sheet (mỗi ${isClass ? 'lớp' : 'phòng'} 1 sheet)`);
+  } else {
+    const res = buildTab3HTML();
+    const xls = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;} th,td{border:1px solid #000;padding:3px;}</style></head><body>${res.html}</body></html>`;
+    downloadBlob(xls, isClass ? 'Bieu_Mau_Theo_Lop_Na_Sang.xls' : 'Bieu_Mau_Phong_Thi_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  }
+}
+
+/* ==================== TAB 4: NGHIỆP VỤ THI ==================== */
+function switchSubTab(subId, btn) {
+  document.querySelectorAll('#tab4 .sub-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#tab4 .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(subId).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (subId === 'subSoDo') {
+    populateSdOptions();
+    renderSoDoPreviewInline();
+  } else {
+    renderTeachers();
+  }
+}
+
+/* ---- 4.1 ĐÁNH SƠ ĐỒ PHÒNG THI ---- */
+function getSdGroupMode() {
+  const el = document.getElementById('sdGroupMode');
+  return el ? el.value : 'room';
+}
+
+function onSdGroupModeChange() {
+  const mode = getSdGroupMode();
+  const lbl = document.getElementById('sdRoomLabel');
+  if (lbl) lbl.textContent = mode === 'class' ? 'Lớp:' : 'Phòng:';
+  populateSdOptions();
+  renderSoDoPreviewInline();
+}
+
+function getSdCurrentGroups() {
+  return getSdGroupMode() === 'class' ? getClassGroups() : getRoomGroups();
+}
+
+function populateSdOptions() {
+  const mode = getSdGroupMode();
+  const kSel = document.getElementById('sdKhoi').value;
+  const rSel = document.getElementById('sdRoom');
+  const groups = getSdCurrentGroups().filter(g => kSel === 'all' || String(g.khoi) === kSel);
+  if (mode === 'class') {
+    rSel.innerHTML = `<option value="all">Tất cả lớp (${groups.length})</option>` +
+      groups.map(g => `<option value="cls_${esc(g.cls)}">Lớp ${esc(g.cls)} (${g.students.length} HS)</option>`).join('');
+  } else {
+    rSel.innerHTML = `<option value="all">Tất cả phòng (${groups.length})</option>` +
+      groups.map(g => `<option value="${g.khoi}_${g.room}">Khối ${g.khoi} - Phòng ${String(g.room).padStart(2,'0')} (${g.students.length} HS)</option>`).join('');
+  }
+}
+
+function getSdSelectedGroups() {
+  const mode = getSdGroupMode();
+  const kSel = document.getElementById('sdKhoi').value;
+  const rSel = document.getElementById('sdRoom').value;
+  return getSdCurrentGroups().filter(g => {
+    if (kSel !== 'all' && String(g.khoi) !== kSel) return false;
+    if (rSel !== 'all') {
+      const key = mode === 'class' ? `cls_${g.cls}` : `${g.khoi}_${g.room}`;
+      if (key !== rSel) return false;
+    }
+    return true;
+  });
+}
+
+const QUY_DINH_SBD = {
+  1: [
+    [6, 23, 7, 17, 27, 18],
+    [5, 24, 8, 16, 28, 19],
+    [4, 25, 9, 15, 29, 20],
+    [3, 26, 10, 14, 30, 21],
+    [2, null, 11, 13, null, 22],
+    [1, null, 12, null, null, null]
+  ],
+  2: [
+    [1, 2, 3, 4, 5, 6],
+    [12, 11, 10, 9, 8, 7],
+    [13, 14, 15, 16, 17, 18],
+    [24, 23, 22, 21, 20, 19],
+    [25, null, 26, 27, null, 28],
+    [30, null, 29, null, null, null]
+  ],
+  3: [
+    [11, 24, 17, 1, 23, 12],
+    [10, 26, 18, 2, 25, 13],
+    [9, 28, 19, 3, 27, 14],
+    [8, 30, 20, 4, 29, 15],
+    [7, null, 21, 5, null, 16],
+    [6, null, 22, null, null, null]
+  ],
+  4: [
+    [6, 5, 4, 3, 2, 1],
+    [12, 11, 10, 9, 8, 7],
+    [18, 17, 16, 15, 14, 13],
+    [24, 23, 22, 21, 20, 19],
+    [28, null, 27, 26, null, 25],
+    [30, null, 29, null, null, null]
+  ],
+  5: [
+    [20, 8, 19, 30, 4, 13],
+    [21, 7, 18, 29, 3, 12],
+    [22, 6, 17, 28, 2, 11],
+    [23, 5, 16, 27, 1, 10],
+    [24, null, 15, 26, null, 9],
+    [25, null, 14, null, null, null]
+  ],
+  6: [
+    [25, 26, 27, 28, 29, 30],
+    [24, 23, 22, 21, 20, 19],
+    [13, 14, 15, 16, 17, 18],
+    [12, 11, 10, 9, 8, 7],
+    [3, null, 4, 5, null, 6],
+    [2, null, 1, null, null, null]
+  ],
+  7: [
+    [17, 16, 15, 14, 13, 12],
+    [18, 19, 20, 9, 10, 11],
+    [23, 22, 21, 8, 7, 6],
+    [24, 25, 26, 3, 4, 5],
+    [28, null, 27, 2, null, 1],
+    [29, null, 30, null, null, null]
+  ],
+  8: [
+    [14, 4, 25, 19, 8, 30],
+    [13, 3, 24, 18, 7, 29],
+    [12, 2, 23, 17, 6, 28],
+    [11, 1, 22, 16, 5, 27],
+    [10, null, 21, 15, null, 26],
+    [9, null, 20, null, null, null]
+  ],
+  9: [
+    [17, 24, 6, 5, 23, 22],
+    [16, 25, 7, 4, 26, 21],
+    [15, 28, 8, 3, 27, 20],
+    [14, 29, 9, 2, 30, 19],
+    [13, null, 10, 1, null, 18],
+    [12, null, 11, null, null, null]
+  ]
+};
+
+function computeSeatGrid(students, sessionMode, customCols, customRows) {
+  const nCols = Math.max(2, Number(customCols) || 4);
+  const nRows = Math.max(2, Number(customRows) || 5);
+  const totalDesks = nCols * nRows;
+
+  // Chế độ ma trận 30 vị trí (QĐ SBD 1..9)
+  if (sessionMode && sessionMode.startsWith('qd_')) {
+    const qdNum = Number(sessionMode.replace('qd_', '')) || 1;
+    const mat = QUY_DINH_SBD[qdNum] || QUY_DINH_SBD[1];
+    const grid = mat.map(row => row.map(pos => {
+      if (pos === null) return { emptySlot: true, students: [] };
+      const st = students[pos - 1];
+      return { emptySlot: false, pos, students: st ? [st] : [] };
+    }));
+    if (students.length > 30) {
+      const extra = students.slice(30);
+      for (let i = 0; i < extra.length; i += 6) {
+        const row = [];
+        for (let c = 0; c < 6; c++) {
+          const st = extra[i + c];
+          row.push(st ? { emptySlot: false, pos: 30 + i + c + 1, students: [st] } : { emptySlot: true, students: [] });
+        }
+        grid.push(row);
+      }
+    }
+    return {
+      grid,
+      cols: 6,
+      rows: grid.length,
+      totalDesks: 30,
+      doubleDesks: 0,
+      label: `QĐ SBD ${qdNum} (Ma trận 30 vị trí)`
+    };
+  }
+
+  // Tạo lưới bàn trống (nRows bàn × nCols dãy)
+  const grid = Array.from({ length: nRows }, (_, r) =>
+    Array.from({ length: nCols }, (__, c) => ({
+      emptySlot: false,
+      r,
+      c,
+      students: []
+    }))
+  );
+
+  // Xác định thứ tự điền bàn theo từng buổi thi (giống mẫu Excel So_Do_Cho_Ngoi_21_Phong_Thi_Na_Sang.xlsx)
+  const order = [];
+  let label = 'XẾP THEO HÀNG NGANG';
+  if (sessionMode === 'col_2' || sessionMode === 'auto_col') {
+    label = 'XẾP THEO HÀNG DỌC';
+    for (let c = 0; c < nCols; c++) {
+      for (let r = 0; r < nRows; r++) order.push([r, c]);
+    }
+  } else if (sessionMode === 'zigzag_row_3') {
+    label = 'ZÍC-ZẮC HÀNG NGANG';
+    for (let r = 0; r < nRows; r++) {
+      if (r % 2 === 0) {
+        for (let c = 0; c < nCols; c++) order.push([r, c]);
+      } else {
+        for (let c = nCols - 1; c >= 0; c--) order.push([r, c]);
+      }
+    }
+  } else if (sessionMode === 'zigzag_col_4') {
+    label = 'ZÍC-ZẮC HÀNG DỌC';
+    for (let c = 0; c < nCols; c++) {
+      if (c % 2 === 0) {
+        for (let r = 0; r < nRows; r++) order.push([r, c]);
+      } else {
+        for (let r = nRows - 1; r >= 0; r--) order.push([r, c]);
+      }
+    }
+  } else if (sessionMode === 'rev_row_5') {
+    label = 'HÀNG NGANG ĐẢO NGƯỢC';
+    for (let r = nRows - 1; r >= 0; r--) {
+      for (let c = nCols - 1; c >= 0; c--) order.push([r, c]);
+    }
+  } else if (sessionMode === 'rev_col_6') {
+    label = 'HÀNG DỌC ĐẢO NGƯỢC';
+    for (let c = nCols - 1; c >= 0; c--) {
+      for (let r = nRows - 1; r >= 0; r--) order.push([r, c]);
+    }
+  } else {
+    // Mặc định Buổi 1: Xếp theo hàng ngang (trái -> phải, bàn 1 -> bàn cuối)
+    label = 'XẾP THEO HÀNG NGANG';
+    for (let r = 0; r < nRows; r++) {
+      for (let c = 0; c < nCols; c++) order.push([r, c]);
+    }
+  }
+
+  // Bước 1: Xếp 1 HS/bàn cho đến khi đầy bàn (totalDesks)
+  // Bước 2: Nếu số HS > số bàn, xếp ghép thêm HS dư vào từ đầu (bàn xếp 2 HS, tô vàng chuẩn mẫu Excel)
+  students.forEach((st, idx) => {
+    const [r, c] = order[idx % totalDesks];
+    grid[r][c].students.push(st);
+  });
+
+  const doubleDesks = order.filter(([r, c]) => grid[r][c].students.length >= 2).length;
+  return { grid, cols: nCols, rows: nRows, totalDesks, doubleDesks, label };
+}
+
+function buildSoDoHTML() {
+  const cfg = getActiveConfig();
+  const groups = getSdSelectedGroups();
+  const customCols = Math.max(2, Number(document.getElementById('sdCols')?.value) || 4);
+  const customRows = Math.max(2, Number(document.getElementById('sdRows')?.value) || 5);
+  const sessionMode = document.getElementById('sdSession')?.value || 'row_1';
+  const subjTime = (document.getElementById('sdSubjectTime')?.value || '').trim();
+
+  const pages = groups.map(g => {
+    const isClass = g.mode === 'class';
+    const roomStr = String(g.room).padStart(2, '0');
+    const { grid, cols, rows, totalDesks, doubleDesks, label } = computeSeatGrid(g.students, sessionMode, customCols, customRows);
+    const titleStr = isClass
+      ? `SƠ ĐỒ CHỖ NGỒI LỚP ${esc(g.cls)} (${label})`
+      : `SƠ ĐỒ CHỖ NGỒI PHÒNG ${roomStr} - KHỐI ${g.khoi} (${label})`;
+    const doubleNote = doubleDesks > 0
+      ? ` | <strong>${doubleDesks} bàn xếp 2 HS (tô vàng)</strong>`
+      : '';
+    const subInfo = `Điểm kiểm tra: ${esc(cfg.branch)} | Sĩ số: <strong>${g.students.length} HS</strong> | ${cols} dãy × ${rows} bàn (${totalDesks} bàn)${doubleNote}` +
+      (subjTime ? ` | ${esc(subjTime)}` : '');
+
+    const colWidth = (88 / cols).toFixed(2);
+    const headerRow = `<tr>
+      <th style="border:1px solid #000;background:#dbeafe;padding:6px 4px;width:12%;font-size:11px;text-align:center;">Bàn \ Dãy</th>
+      ${Array.from({ length: cols }, (_, c) =>
+        `<th style="border:1px solid #000;background:#dbeafe;padding:6px 4px;width:${colWidth}%;font-size:11.5px;text-align:center;">Dãy ${c + 1}</th>`
+      ).join('')}
+    </tr>`;
+
+    const tableRows = grid.map((rowArr, rIdx) => `
+      <tr>
+        <td style="border:1px solid #000;background:#f1f5f9;font-weight:bold;text-align:center;vertical-align:middle;font-size:11px;">Bàn ${rIdx + 1}</td>
+        ${rowArr.map(cell => {
+          if (cell.emptySlot) {
+            return `<td style="border:1px solid #000;padding:8px;text-align:center;color:#94a3b8;background:#f8fafc;">&nbsp;</td>`;
+          }
+          if (!cell.students || !cell.students.length) {
+            return `<td style="border:1px solid #000;padding:8px;text-align:center;color:#64748b;background:#fff;font-size:10.5px;"><em>(Bàn trống)</em></td>`;
+          }
+          const isDouble = cell.students.length >= 2;
+          const bg = isDouble ? '#fef08a' : '#ffffff';
+          const content = cell.students.map((st, sIdx) => `
+            ${sIdx > 0 ? `<div style="border-top:1px solid #000;margin:4px 0;padding-top:4px;"></div>` : ''}
+            <div style="font-size:11px;font-weight:bold;color:#0f172a;">${esc(st.sbd || '—')}</div>
+            <div style="font-size:11px;color:#0f172a;">${esc(st.name)}</div>
+          `).join('');
+          return `<td style="border:1px solid #000;padding:6px 6px;vertical-align:middle;text-align:center;background:${bg};line-height:1.3;">${content}</td>`;
+        }).join('')}
+      </tr>`).join('');
+
+    return `<div class="doc-page">
+      <div style="text-align:center;margin-bottom:4px;">
+        <div style="font-size:14.5px;font-weight:bold;text-transform:uppercase;color:#1b365d;">${titleStr}</div>
+        <div style="font-size:11px;color:#334155;margin-top:2px;">${subInfo}</div>
+      </div>
+      <div style="text-align:center;margin:8px auto 6px;width:100%;border:1px solid #000;padding:5px;font-weight:bold;font-size:12px;background:#e2e8f0;letter-spacing:0.5px;">
+        BẢNG GIÁO VIÊN / BÀN GIÁM THỊ
+      </div>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #000;">
+        <thead>${headerRow}</thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+      <p style="margin-top:8px;font-size:11px;text-align:right;"><em>Ngày ${esc(cfg.examDate)}</em> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</p>
+    </div>`;
+  }).join('');
+
+  return { html: pages, landscape: true };
+}
+
+function renderSoDoPreviewInline() {
+  const wrap = document.getElementById('sdInlineWrap');
+  if (!wrap) return;
+  const groups = getSdSelectedGroups();
+  if (!groups.length) {
+    wrap.innerHTML = '<div style="font-size:13px;color:#475569;">Chưa có dữ liệu học sinh để đánh sơ đồ.</div>';
+    return;
+  }
+  const firstOnly = buildSoDoHTML();
+  const tmp = document.createElement('div');
+  tmp.innerHTML = firstOnly.html;
+  const count = tmp.querySelectorAll('.doc-page').length;
+  const firstPage = tmp.querySelector('.doc-page');
+  wrap.innerHTML = `<div style="font-size:12px;color:#475569;margin-bottom:6px;">Hiển thị nhanh sơ đồ đầu tiên trong tổng số <strong>${count}</strong> sơ đồ (bàn xếp 2 HS tự động tô vàng giống mẫu Excel). Bấm <strong>Xem</strong> hoặc <strong>In (A4)</strong> để xem toàn bộ.</div>` +
+    (firstPage ? `<div style="border:1px solid #cbd5e1;border-radius:8px;overflow:auto;">${firstPage.outerHTML}</div>` : '');
+}
+
+function previewSoDo() {
+  const res = buildSoDoHTML();
+  openPreview('Xem trước Sơ đồ phòng thi', res.html, res.landscape);
+}
+
+function printSoDo() {
+  const res = buildSoDoHTML();
+  executePrint(res.html, res.landscape);
+}
+
+function exportSoDoWord() {
+  const res = buildSoDoHTML();
+  const wordHTML = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><style>@page{size:29.7cm 21.0cm;mso-page-orientation:landscape;margin:0.8cm;}body{font-family:"Times New Roman",serif;font-size:10.5pt;}table{border-collapse:collapse;width:100%;}td,th{border:1px solid #000;padding:5pt;text-align:center;vertical-align:middle;}</style></head>
+<body>${res.html}</body></html>`;
+  downloadBlob(wordHTML, 'So_Do_Phong_Thi_Na_Sang.doc', 'application/msword;charset=utf-8;');
+}
+
+function exportSoDoExcel() {
+  const cfg = getActiveConfig();
+  const groups = getSdSelectedGroups();
+  const customCols = Math.max(2, Number(document.getElementById('sdCols')?.value) || 4);
+  const customRows = Math.max(2, Number(document.getElementById('sdRows')?.value) || 5);
+  const sessionMode = document.getElementById('sdSession')?.value || 'row_1';
+  const subjTime = (document.getElementById('sdSubjectTime')?.value || '').trim();
+  if (!groups.length) return showToast('Không có dữ liệu sơ đồ để xuất');
+
+  if (typeof XLSX !== 'undefined') {
+    const wb = XLSX.utils.book_new();
+    // Sheet Tổng hợp giống mẫu So_Do_Cho_Ngoi_21_Phong_Thi_Na_Sang.xlsx
+    const summaryAoA = [
+      [`SƠ ĐỒ CHỖ NGỒI ${cfg.examName.toUpperCase()}`],
+      [`Điểm kiểm tra: ${cfg.school} (mã ${cfg.code}) - ${cfg.branch}` + (subjTime ? ` | ${subjTime}` : '')],
+      [],
+      ['STT', 'Phòng thi / Lớp', 'Điểm / Phân hiệu', 'Số dãy × Số bàn', 'Tổng số bàn', 'Số lượng HS', 'Số bàn xếp 2 HS', 'SBD từ', 'SBD đến']
+    ];
+    groups.forEach((g, idx) => {
+      const { cols, rows, totalDesks, doubleDesks } = computeSeatGrid(g.students, sessionMode, customCols, customRows);
+      const roomName = g.mode === 'class' ? `Lớp ${g.cls}` : `Phòng ${String(g.room).padStart(2, '0')} (K${g.khoi})`;
+      summaryAoA.push([
+        idx + 1, roomName, cfg.branch, `${cols} dãy × ${rows} bàn`, totalDesks,
+        g.students.length, doubleDesks,
+        g.students[0]?.sbd || '', g.students[g.students.length - 1]?.sbd || ''
+      ]);
+    });
+    const wsSum = XLSX.utils.aoa_to_sheet(summaryAoA);
+    wsSum['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 24 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 16 }, { wch: 14 }, { wch: 14 }];
+    XLSX.utils.book_append_sheet(wb, wsSum, 'Tổng hợp');
+
+    groups.forEach(g => {
+      const isClass = g.mode === 'class';
+      const roomStr = String(g.room).padStart(2, '0');
+      const { grid, cols, rows, doubleDesks, label } = computeSeatGrid(g.students, sessionMode, customCols, customRows);
+      const excelHeader = ['Bàn \ Dãy', ...Array.from({ length: cols }, (_, c) => `Dãy ${c + 1}`)];
+      const excelGrid = grid.map((rowArr, rIdx) => [
+        `Bàn ${rIdx + 1}`,
+        ...rowArr.map(cell => {
+          if (cell.emptySlot || !cell.students || !cell.students.length) return '';
+          return cell.students.map(st => `${st.sbd || ''}\n${st.name}`).join('\n────────────\n');
+        })
+      ]);
+      const aoa = [
+        [isClass ? `SƠ ĐỒ CHỖ NGỒI LỚP ${g.cls} (${label})` : `SƠ ĐỒ CHỖ NGỒI PHÒNG ${roomStr} - KHỐI ${g.khoi} (${label})`],
+        [`Điểm kiểm tra: ${cfg.branch} | Sĩ số: ${g.students.length} HS | ${cols} dãy × ${rows} bàn | ${doubleDesks} bàn xếp 2 HS` + (subjTime ? ` | ${subjTime}` : '')],
+        ['BẢNG GIÁO VIÊN / BÀN GIÁM THỊ'],
+        excelHeader,
+        ...excelGrid
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [{ wch: 12 }, ...Array.from({ length: cols }, () => ({ wch: 24 }))];
+      const sheetName = (isClass ? `Lop_${g.cls}` : `Phòng ${roomStr} K${g.khoi}`).replace(/[\/?*[\]]/g, '').slice(0, 31);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    });
+    XLSX.writeFile(wb, `So_Do_Cho_Ngoi_${groups.length}_Phong_Na_Sang.xlsx`);
+    showToast(`Đã xuất Excel gồm sheet Tổng hợp + ${groups.length} sheet phòng thi theo mẫu!`);
+  } else {
+    const res = buildSoDoHTML();
+    downloadBlob(`<html><head><meta charset="utf-8"></head><body>${res.html}</body></html>`, 'So_Do_Phong_Thi_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  }
+}
+
+/* ---- 4.2 PHÂN CÔNG COI THI (DANH SÁCH GIÁO VIÊN) ---- */
+function getFilteredTeachers() {
+  const q = (document.getElementById('searchGV')?.value || '').toLowerCase().trim();
+  return (state.teachers || [])
+    .map((t, idx) => ({ ...t, _idx: idx }))
+    .filter(t => {
+      if (!q) return true;
+      return [t.name, t.dept, t.subject, t.exemptSessions, t.role, t.room, t.session, t.note].join(' ').toLowerCase().includes(q);
+    });
+}
+
+function renderTeachers() {
+  const list = getFilteredTeachers();
+  const countEl = document.getElementById('gvCount');
+  if (countEl) countEl.textContent = list.length;
+  const tbody = document.getElementById('gvBody');
+  if (!tbody) return;
+  tbody.innerHTML = list.map((t, i) => `
+    <tr>
+      <td style="text-align:center"><input type="checkbox" class="gv-check" data-idx="${t._idx}" ${selectedGV.has(t._idx) ? 'checked' : ''} onchange="toggleSelectGV(${t._idx}, this.checked)"></td>
+      <td style="text-align:center">${i + 1}</td>
+      <td><input type="text" value="${esc(t.name)}" onchange="updateTeacher(${t._idx},'name',this.value)"></td>
+      <td><input type="text" value="${esc(t.dept)}" onchange="updateTeacher(${t._idx},'dept',this.value)"></td>
+      <td><input type="text" value="${esc(t.subject || '')}" placeholder="VD: Toán, Lý" onchange="updateTeacher(${t._idx},'subject',this.value)"></td>
+      <td><input type="text" value="${esc(t.exemptSessions || '')}" placeholder="VD: 1, 3" onchange="updateTeacher(${t._idx},'exemptSessions',this.value)"></td>
+      <td>
+        <select onchange="updateTeacher(${t._idx},'role',this.value)">
+          <option value="Giám thị 1" ${t.role==='Giám thị 1'?'selected':''}>Giám thị 1</option>
+          <option value="Giám thị 2" ${t.role==='Giám thị 2'?'selected':''}>Giám thị 2</option>
+          <option value="Giám thị hành lang" ${t.role==='Giám thị hành lang'?'selected':''}>Giám thị hành lang</option>
+          <option value="Thư ký HĐ" ${t.role==='Thư ký HĐ'?'selected':''}>Thư ký HĐ</option>
+          <option value="Dự phòng" ${t.role==='Dự phòng'?'selected':''}>Dự phòng</option>
+        </select>
+      </td>
+      <td><input type="text" value="${esc(t.room)}" onchange="updateTeacher(${t._idx},'room',this.value)"></td>
+      <td><input type="text" value="${esc(t.session)}" onchange="updateTeacher(${t._idx},'session',this.value)"></td>
+      <td><input type="text" value="${esc(t.note)}" onchange="updateTeacher(${t._idx},'note',this.value)"></td>
+      <td style="text-align:center"><button class="btn btn-danger btn-sm" onclick="deleteTeacher(${t._idx})">✕</button></td>
+    </tr>
+  `).join('');
+  updateSelectedGVUI();
+}
+
+function toggleSelectGV(idx, checked) {
+  if (checked) selectedGV.add(idx);
+  else selectedGV.delete(idx);
+  updateSelectedGVUI();
+}
+
+function toggleSelectAllGV(checked) {
+  const list = getFilteredTeachers();
+  list.forEach(t => {
+    if (checked) selectedGV.add(t._idx);
+    else selectedGV.delete(t._idx);
+  });
+  renderTeachers();
+}
+
+function updateSelectedGVUI() {
+  const list = getFilteredTeachers();
+  const visibleSelected = list.filter(t => selectedGV.has(t._idx)).length;
+  const selectAllEl = document.getElementById('selectAllGV');
+  if (selectAllEl) {
+    selectAllEl.checked = list.length > 0 && visibleSelected === list.length;
+    selectAllEl.indeterminate = visibleSelected > 0 && visibleSelected < list.length;
+  }
+  const countEl = document.getElementById('selectedGVCount');
+  const btnEl = document.getElementById('btnDeleteSelectedGV');
+  if (countEl) countEl.textContent = selectedGV.size;
+  if (btnEl) btnEl.disabled = selectedGV.size === 0;
+}
+
+function updateTeacher(idx, field, val) {
+  if (state.teachers[idx]) {
+    state.teachers[idx][field] = val.trim();
+    saveState();
+  }
+}
+
+function addTeacherRow() {
+  state.teachers.push({ name: '', dept: '', subject: '', exemptSessions: '', role: 'Giám thị 1', room: '', session: '', note: '' });
+  saveState();
+  renderTeachers();
+  showToast('Đã thêm 1 dòng giáo viên mới');
+}
+
+function deleteTeacher(idx) {
+  if (!confirm('Xóa giáo viên này?')) return;
+  state.teachers.splice(idx, 1);
+  selectedGV.clear();
+  saveState();
+  renderTeachers();
+  showToast('Đã xóa giáo viên');
+}
+
+function deleteSelectedTeachers() {
+  if (selectedGV.size === 0) return;
+  if (!confirm(`Bạn có chắc chắn muốn xoá ${selectedGV.size} giáo viên đã chọn?`)) return;
+  const toDelete = Array.from(selectedGV).sort((a, b) => b - a);
+  toDelete.forEach(idx => {
+    if (idx >= 0 && idx < state.teachers.length) state.teachers.splice(idx, 1);
+  });
+  const count = toDelete.length;
+  selectedGV.clear();
+  saveState();
+  renderTeachers();
+  showToast(`Đã xoá ${count} giáo viên đã chọn`);
+}
+
+function autoAssignInvigilators() {
+  // 1. Lấy danh sách các khối đang tích chọn cùng thi
+  const checkedKhoi = Array.from(document.querySelectorAll('.gv-khoi-cb:checked')).map(cb => cb.value);
+  if (!checkedKhoi.length) {
+    return showToast('⚠ Vui lòng tích chọn ít nhất 1 khối cùng thi!');
+  }
+
+  const rooms = getRoomGroups()
+    .filter(g => checkedKhoi.includes(String(g.khoi)))
+    .map(g => `K${g.khoi} - P${String(g.room).padStart(2, '0')}`);
+
+  if (!rooms.length || !state.teachers.length) {
+    return showToast('Chưa có phòng thi hoặc danh sách giáo viên');
+  }
+
+  const nSessions = Math.max(1, Number(document.getElementById('gvSessionCount')?.value) || 3);
+  const examSlot = (document.getElementById('gvExamSlot')?.value || '').trim();
+  const examSubjRaw = (document.getElementById('gvExamSubject')?.value || '').trim();
+  const examSubj = examSubjRaw.toLowerCase();
+
+  // 2. Gom danh sách GV gốc (không bị nhân bản dòng khi bấm lại nhiều lần)
+  const seenNames = new Set();
+  const baseTeachers = [];
+  state.teachers.forEach(t => {
+    const key = (t.name || '').trim().toLowerCase();
+    if (key && !seenNames.has(key)) {
+      seenNames.add(key);
+      baseTeachers.push({
+        name: t.name,
+        dept: t.dept || '',
+        subject: t.subject || '',
+        exemptSessions: t.exemptSessions || ''
+      });
+    }
+  });
+  if (!baseTeachers.length) return showToast('Không có giáo viên hợp lệ');
+
+  const nT = baseTeachers.length;
+  const nR = rooms.length;
+
+  const isExempt = (t, sNum) => {
+    if (!t.exemptSessions) return false;
+    const nums = String(t.exemptSessions).split(/[,;\s]+/).map(x => Number(x.replace(/\D/g, ''))).filter(Boolean);
+    return nums.includes(sNum);
+  };
+
+  const teachesExamSubject = (t) => {
+    if (!examSubj) return false;
+    const raw = String(t.subject || t.dept || '').toLowerCase();
+    const subjects = raw.split(/[,;/\-|]+/).map(x => x.trim()).filter(Boolean);
+    const examParts = examSubj.split(/[,;/\-|]+/).map(x => x.trim()).filter(Boolean);
+    return subjects.some(s => examParts.some(e => s === e || s.includes(e) || e.includes(s)));
+  };
+
+  // 3. Phân công & kiểm soát chống trùng GV trong cùng 1 ca/buổi
+  const newAssignments = [];
+  let hasShortage = false;
+
+  for (let s = 0; s < nSessions; s++) {
+    const sNum = s + 1;
+    const khoiTag = checkedKhoi.length === 4 ? 'Cả 4 khối' : 'K' + checkedKhoi.join(',');
+    const slotPrefix = examSlot ? `${examSlot} - ` : '';
+    const sessionLabel = `${slotPrefix}Buổi ${sNum} (QĐ SBD ${((s % 9) + 1)}) - ${khoiTag}` + (examSubjRaw ? ` - môn ${examSubjRaw}` : '');
+
+    // Lọc giáo viên đủ điều kiện (không báo bận & không dạy môn đang thi)
+    const eligibleIndices = [];
+    const skippedIndices = [];
+    for (let i = 0; i < nT; i++) {
+      const t = baseTeachers[i];
+      if (isExempt(t, sNum) || teachesExamSubject(t)) {
+        skippedIndices.push({
+          idx: i,
+          reason: isExempt(t, sNum)
+            ? 'Báo bận / Không coi buổi này'
+            : `Dạy môn ${t.subject || examSubjRaw} (tránh coi ${examSubjRaw})`
+        });
+      } else {
+        eligibleIndices.push(i);
+      }
+    }
+
+    const nE = eligibleIndices.length;
+    if (nE < nR * 2) hasShortage = true;
+
+    // Tập hợp đánh dấu GV đã nhận phòng trong buổi này -> TUYỆT ĐỐI KHÔNG TRÙNG
+    const usedInSession = new Set();
+
+    if (nE > 0) {
+      const gt1Shift = s * 2;
+      const gt2Shift = s * 3 + 1;
+
+      for (let r = 0; r < nR; r++) {
+        // Xếp Giám thị 1
+        let p1 = (r + gt1Shift) % nE;
+        let tries = 0;
+        while (usedInSession.has(eligibleIndices[p1]) && tries < nE) {
+          p1 = (p1 + 1) % nE;
+          tries++;
+        }
+        const i1 = eligibleIndices[p1];
+        if (!usedInSession.has(i1)) {
+          usedInSession.add(i1);
+          newAssignments.push({
+            name: baseTeachers[i1].name,
+            dept: baseTeachers[i1].dept,
+            subject: baseTeachers[i1].subject,
+            exemptSessions: baseTeachers[i1].exemptSessions,
+            role: 'Giám thị 1',
+            room: rooms[r],
+            session: sessionLabel,
+            note: ''
+          });
+        }
+
+        // Xếp Giám thị 2 (đảm bảo khác Giám thị 1 và chưa coi phòng nào khác cùng buổi)
+        if (usedInSession.size < nE) {
+          let p2 = (r + gt2Shift) % nE;
+          tries = 0;
+          while (usedInSession.has(eligibleIndices[p2]) && tries < nE) {
+            p2 = (p2 + 1) % nE;
+            tries++;
+          }
+          const i2 = eligibleIndices[p2];
+          if (!usedInSession.has(i2)) {
+            usedInSession.add(i2);
+            newAssignments.push({
+              name: baseTeachers[i2].name,
+              dept: baseTeachers[i2].dept,
+              subject: baseTeachers[i2].subject,
+              exemptSessions: baseTeachers[i2].exemptSessions,
+              role: 'Giám thị 2',
+              room: rooms[r],
+              session: sessionLabel,
+              note: ''
+            });
+          }
+        }
+      }
+
+      // Giáo viên đủ điều kiện còn dư -> Dự phòng / Hành lang
+      for (const i of eligibleIndices) {
+        if (!usedInSession.has(i)) {
+          newAssignments.push({
+            name: baseTeachers[i].name,
+            dept: baseTeachers[i].dept,
+            subject: baseTeachers[i].subject,
+            exemptSessions: baseTeachers[i].exemptSessions,
+            role: 'Dự phòng',
+            room: 'Phòng HĐ',
+            session: sessionLabel,
+            note: 'Trực hành lang / dự phòng'
+          });
+        }
+      }
+    }
+
+    // Giáo viên không tham gia buổi này
+    for (const sk of skippedIndices) {
+      const i = sk.idx;
+      newAssignments.push({
+        name: baseTeachers[i].name,
+        dept: baseTeachers[i].dept,
+        subject: baseTeachers[i].subject,
+        exemptSessions: baseTeachers[i].exemptSessions,
+        role: 'Dự phòng',
+        room: 'Không coi',
+        session: sessionLabel,
+        note: sk.reason
+      });
+    }
+  }
+
+  state.teachers = newAssignments;
+  selectedGV.clear();
+  saveState();
+  renderTeachers();
+
+  const minNeeded = nR * 2;
+  const msg = `Đã phân công ${nSessions} buổi (${examSlot || 'không ghi ngày'}, K${checkedKhoi.join(',')}, ${nR} phòng)${examSubjRaw ? ' — môn ' + examSubjRaw : ''} (không trùng GV).`;
+  if (hasShortage) {
+    showToast(`⚠ ${msg} Lưu ý: Cần ít nhất ${minNeeded} GV đủ điều kiện (hiện có ${nT} GV gốc) để xếp đủ 2 GT/phòng cùng lúc.`);
+  } else {
+    showToast(msg);
+  }
+}
+
+function downloadGVTemplate() {
+  const rows = [
+    ['Họ và tên GV', 'Tổ / Bộ môn', 'Dạy môn', 'Buổi không coi', 'Nhiệm vụ', 'Phòng coi thi', 'Ngày / Ca thi', 'Ghi chú'],
+    ['Nguyễn Văn An', 'Toán - Tin', 'Toán, Tin', '', 'Giám thị 1', 'K6 - P01', 'Buổi 1', ''],
+    ['Trần Thị Bình', 'Ngữ văn', 'Văn, GDCD', '2', 'Giám thị 2', 'K6 - P01', 'Buổi 1', '']
+  ];
+  if (typeof XLSX !== 'undefined') {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 20 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Phan_Cong_Coi_Thi');
+    XLSX.writeFile(wb, 'Mau_Danh_Sach_Giao_Vien.xlsx');
+    showToast('Đã xuất tệp mẫu Excel giáo viên (.xlsx)');
+  } else {
+    const tbl = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}th,td{border:1px solid #000;padding:4px 6px;}</style></head><body><table>` +
+      rows.map((r, i) => '<tr>' + r.map(c => i === 0 ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('') + '</tr>').join('') +
+      '</table></body></html>';
+    downloadBlob(tbl, 'Mau_Danh_Sach_Giao_Vien.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  }
+}
+
+function importTeachers(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false });
+        let added = 0;
+        for (let i = 1; i < rows.length; i++) {
+          const cols = (rows[i] || []).map(c => String(c ?? '').trim());
+          if (cols[0]) {
+            state.teachers.push({
+              name: cols[0] || '', dept: cols[1] || '', role: cols[2] || 'Giám thị 1',
+              room: cols[3] || '', session: cols[4] || '', note: cols[5] || ''
+            });
+            added++;
+          }
+        }
+        saveState();
+        renderTeachers();
+        showToast('Đã nhập ' + added + ' giáo viên từ Excel');
+      } catch (err) {
+        alert('Không đọc được tệp Excel: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+    ev.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    let added = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const sep = lines[i].includes('\t') ? '\t' : ',';
+      const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+      if (cols[0]) {
+        state.teachers.push({
+          name: cols[0] || '', dept: cols[1] || '', role: cols[2] || 'Giám thị 1',
+          room: cols[3] || '', session: cols[4] || '', note: cols[5] || ''
+        });
+        added++;
+      }
+    }
+    saveState();
+    renderTeachers();
+    showToast('Đã nhập ' + added + ' giáo viên từ tệp');
+  };
+  reader.readAsText(file, 'utf-8');
+  ev.target.value = '';
+}
+
+function buildGVHTML() {
+  const cfg = getActiveConfig();
+  const list = getFilteredTeachers();
+  if (!list.length) {
+    return `<div class="doc-page"><p>Chưa có dữ liệu phân công coi thi.</p></div>`;
+  }
+  // Nhóm theo từng Buổi - Môn (t.session) để mỗi buổi ra 1 trang riêng
+  const groupsMap = new Map();
+  list.forEach(t => {
+    const key = String(t.session || 'Chưa xếp buổi').trim() || 'Chưa xếp buổi';
+    if (!groupsMap.has(key)) groupsMap.set(key, []);
+    groupsMap.get(key).push(t);
+  });
+
+  const pages = Array.from(groupsMap.entries()).map(([sessionKey, items]) => {
+    const rows = items.map((t, i) => `
+      <tr>
+        <td style="text-align:center">${i+1}</td>
+        <td>${esc(t.name)}</td>
+        <td style="text-align:center">${esc(t.dept)}</td>
+        <td style="text-align:center">${esc(t.subject || '')}</td>
+        <td style="text-align:center">${esc(t.exemptSessions || '')}</td>
+        <td style="text-align:center">${esc(t.role)}</td>
+        <td style="text-align:center">${esc(t.room)}</td>
+        <td style="text-align:center">${esc(t.session)}</td>
+        <td>${esc(t.note)}</td>
+      </tr>`).join('');
+    return `<div class="doc-page">
+      <div style="text-align:center;margin-bottom:8px;">
+        <strong>${esc(cfg.school)} — ${esc(cfg.branch)}</strong><br>
+        <strong style="font-size:15px;">DANH SÁCH PHÂN CÔNG COI THI</strong><br>
+        <strong style="font-size:13px;color:#1b365d;">${esc(sessionKey)}</strong><br>
+        <em>${esc(cfg.examName)} — Ngày thi: ${esc(cfg.examDate)}</em>
+      </div>
+      <table>
+        <thead><tr><th>STT</th><th>Họ và tên GV</th><th>Tổ / Bộ môn</th><th>Dạy môn</th><th>Buổi không coi</th><th>Nhiệm vụ</th><th>Phòng coi thi</th><th>Ngày / Ca thi</th><th>Ghi chú</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p><strong>Tổng số: ${items.length} giáo viên</strong></p>
+    </div>`;
+  }).join('');
+
+  return pages;
+}
+
+function previewGV() {
+  openPreview('Xem trước Phân công coi thi', buildGVHTML(), false);
+}
+
+function printGV() {
+  executePrint(buildGVHTML(), false);
+}
+
+function exportGVExcel() {
+  const cfg = getActiveConfig();
+  const list = getFilteredTeachers();
+  if (!list.length) return showToast('Không có dữ liệu phân công để xuất');
+  if (typeof XLSX !== 'undefined') {
+    const groupsMap = new Map();
+    list.forEach(t => {
+      const key = String(t.session || 'Chưa xếp buổi').trim() || 'Chưa xếp buổi';
+      if (!groupsMap.has(key)) groupsMap.set(key, []);
+      groupsMap.get(key).push(t);
+    });
+    const wb = XLSX.utils.book_new();
+    let idx = 1;
+    for (const [sessionKey, items] of groupsMap.entries()) {
+      const aoa = [
+        [`${cfg.school} — ${cfg.branch}`],
+        [`DANH SÁCH PHÂN CÔNG COI THI — ${sessionKey}`],
+        [`${cfg.examName} — Ngày thi: ${cfg.examDate}`],
+        [],
+        ['STT', 'Họ và tên GV', 'Tổ / Bộ môn', 'Dạy môn', 'Buổi không coi', 'Nhiệm vụ', 'Phòng coi thi', 'Ngày / Ca thi', 'Ghi chú'],
+        ...items.map((t, i) => [i + 1, t.name, t.dept, t.subject || '', t.exemptSessions || '', t.role, t.room, t.session, t.note || ''])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 16 }, { wch: 15 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 24 }, { wch: 22 }];
+      const safeName = sessionKey.replace(/[\\/?*[\]]/g, '').trim().slice(0, 31) || `Buoi_${idx}`;
+      let finalName = safeName;
+      let dup = 1;
+      while (wb.SheetNames.includes(finalName)) {
+        finalName = (safeName.slice(0, 28) + '_' + dup++);
+      }
+      XLSX.utils.book_append_sheet(wb, ws, finalName);
+      idx++;
+    }
+    XLSX.writeFile(wb, 'Phan_Cong_Coi_Thi_Na_Sang.xlsx');
+    showToast(`Đã xuất Excel tách riêng ${groupsMap.size} sheet (mỗi buổi - môn 1 sheet)`);
+  } else {
+    const html = `<html><head><meta charset="utf-8"></head><body>${buildGVHTML()}</body></html>`;
+    downloadBlob(html, 'Phan_Cong_Coi_Thi_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  }
+}
+
+
+/* ==================== TAB 5: NHẬP ĐIỂM - THỐNG KÊ ==================== */
+let selectedScoreCells = new Set(); // key: `${sbd}||${subj}`
+let isDraggingScore = false;
+let dragAnchor = null; // { r, c }
+let currentScoreRows = []; // [{ st, sbdKey }]
+let currentScoreSubjs = [];
+
+function getScoreStore() {
+  if (!state.scores || typeof state.scores !== 'object') state.scores = {};
+  return state.scores;
+}
+
+function getStudentScoreKey(st, fallbackIdx) {
+  const sbd = String(st.sbd || '').trim();
+  if (sbd) return sbd;
+  return `NO_SBD_${String(st.name || '').trim()}_${String(st.cls || '').trim()}_${fallbackIdx}`;
+}
+
+function getDeclaredSubjectsForKhoi(khoi) {
+  const cfg = getActiveConfig();
+  const str = (Number(khoi) === 9 ? cfg.subj9 : cfg.subj678) || '';
+  const list = str.split(',').map(s => s.trim()).filter(Boolean);
+  return list.length ? list : ['Văn', 'Toán'];
+}
+
+function getDeclaredSubjectsUnion(groups) {
+  const seen = new Set();
+  const out = [];
+  groups.forEach(g => {
+    getDeclaredSubjectsForKhoi(g.khoi).forEach(subj => {
+      if (!seen.has(subj)) {
+        seen.add(subj);
+        out.push(subj);
+      }
+    });
+  });
+  return out.length ? out : ['Văn', 'Toán'];
+}
+
+function switchSubTab5(subId, btn) {
+  document.querySelectorAll('#tab5 .sub-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#tab5 .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(subId).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (subId === 'subNhapDiem') {
+    populateScOptions();
+    renderScoreTable();
+  } else {
+    renderScoreStats();
+  }
+}
+
+function getScGroupMode() {
+  return document.getElementById('scGroupMode')?.value || 'room';
+}
+
+function onScGroupModeChange() {
+  const lbl = document.getElementById('scRoomLabel');
+  if (lbl) lbl.textContent = getScGroupMode() === 'class' ? 'Lớp:' : 'Phòng:';
+  populateScOptions();
+  renderScoreTable();
+}
+
+function getScCurrentGroups() {
+  return getScGroupMode() === 'class' ? getClassGroups() : getRoomGroups();
+}
+
+function populateScOptions() {
+  const mode = getScGroupMode();
+  const kSel = document.getElementById('scKhoi')?.value || 'all';
+  const rSel = document.getElementById('scRoom');
+  if (!rSel) return;
+  const groups = getScCurrentGroups().filter(g => kSel === 'all' || String(g.khoi) === kSel);
+  const prev = rSel.value;
+  if (mode === 'class') {
+    rSel.innerHTML = `<option value="all">Tất cả lớp (${groups.length})</option>` +
+      groups.map(g => `<option value="cls_${esc(g.cls)}">Lớp ${esc(g.cls)} (${g.students.length} HS)</option>`).join('');
+  } else {
+    rSel.innerHTML = `<option value="all">Tất cả phòng (${groups.length})</option>` +
+      groups.map(g => `<option value="${g.khoi}_${g.room}">Khối ${g.khoi} - Phòng ${String(g.room).padStart(2,'0')} (${g.students.length} HS)</option>`).join('');
+  }
+  if (Array.from(rSel.options).some(o => o.value === prev)) rSel.value = prev;
+}
+
+function getScSelectedGroups() {
+  const mode = getScGroupMode();
+  const kSel = document.getElementById('scKhoi')?.value || 'all';
+  const rSel = document.getElementById('scRoom')?.value || 'all';
+  return getScCurrentGroups().filter(g => {
+    if (kSel !== 'all' && String(g.khoi) !== kSel) return false;
+    if (rSel !== 'all') {
+      const key = mode === 'class' ? `cls_${g.cls}` : `${g.khoi}_${g.room}`;
+      if (key !== rSel) return false;
+    }
+    return true;
+  });
+}
+
+function renderScoreTable() {
+  const thead = document.getElementById('scoreThead');
+  const tbody = document.getElementById('scoreBody');
+  if (!thead || !tbody) return;
+
+  const groups = getScSelectedGroups();
+  const subjs = getDeclaredSubjectsUnion(groups);
+  const q = (document.getElementById('searchScore')?.value || '').toLowerCase().trim();
+  const store = getScoreStore();
+
+  currentScoreSubjs = subjs;
+  currentScoreRows = [];
+  let globalIdx = 0;
+  groups.forEach(g => {
+    g.students.forEach(st => {
+      const sbdKey = getStudentScoreKey(st, globalIdx++);
+      if (q && ![st.sbd, st.name, st.cls, st.dob].join(' ').toLowerCase().includes(q)) return;
+      currentScoreRows.push({ st, sbdKey, khoi: g.khoi, room: g.room, cls: st.cls });
+    });
+  });
+
+  thead.innerHTML = `<tr>
+    <th style="width:48px">STT</th>
+    <th style="width:115px">SBD</th>
+    <th style="min-width:190px">Họ và tên</th>
+    <th style="width:105px">Ngày sinh</th>
+    <th style="width:72px">Lớp</th>
+    ${subjs.map(m => `<th style="min-width:82px">${esc(m)}</th>`).join('')}
+  </tr>`;
+
+  if (!currentScoreRows.length) {
+    tbody.innerHTML = `<tr><td colspan="${5 + subjs.length}" style="text-align:center;padding:16px;color:#64748b;">Không có dữ liệu học sinh phù hợp (đồng bộ từ Tab 3).</td></tr>`;
+    updateSelectedScoreUI();
+    return;
+  }
+
+  tbody.innerHTML = currentScoreRows.map((row, rIdx) => {
+    const st = row.st;
+    const rec = store[row.sbdKey] || {};
+    return `<tr>
+      <td class="score-cell readonly-col" style="text-align:center">${rIdx + 1}</td>
+      <td class="score-cell readonly-col" style="text-align:center;font-weight:600">${esc(st.sbd || '')}</td>
+      <td class="score-cell readonly-col" style="padding:4px 6px">${esc(st.name || '')}</td>
+      <td class="score-cell readonly-col" style="text-align:center">${esc(st.dob || '')}</td>
+      <td class="score-cell readonly-col" style="text-align:center">${esc(st.cls || '')}</td>
+      ${subjs.map((m, cIdx) => {
+        const cellKey = `${row.sbdKey}||${m}`;
+        const val = rec[m] !== undefined ? rec[m] : '';
+        const selCls = selectedScoreCells.has(cellKey) ? 'selected-cell' : '';
+        return `<td class="score-cell ${selCls}" data-r="${rIdx}" data-c="${cIdx}" data-key="${esc(cellKey)}"
+          onmousedown="onScoreCellMouseDown(event, ${rIdx}, ${cIdx})"
+          onmouseenter="onScoreCellMouseEnter(event, ${rIdx}, ${cIdx})">
+          <input type="text" inputmode="decimal" value="${esc(val)}"
+            data-r="${rIdx}" data-c="${cIdx}"
+            data-key="${esc(cellKey)}"
+            onfocus="onScoreInputFocus(event, ${rIdx}, ${cIdx})"
+            onkeydown="onScoreKeyDown(event, ${rIdx}, ${cIdx})"
+            onpaste="onScorePaste(event, ${rIdx}, ${cIdx})"
+            onchange="updateScoreCell('${esc(row.sbdKey)}', '${esc(m)}', this.value, this)">
+        </td>`;
+      }).join('')}
+    </tr>`;
+  }).join('');
+
+  updateSelectedScoreUI();
+}
+
+function updateScoreCell(sbdKey, subj, rawVal, inputEl) {
+  const store = getScoreStore();
+  const clean = String(rawVal ?? '').replace(',', '.').trim();
+  if (clean === '') {
+    if (store[sbdKey]) delete store[sbdKey][subj];
+    saveState();
+    return;
+  }
+  const num = Number(clean);
+  if (isNaN(num) || num < 0 || num > 10) {
+    showToast('⚠ Điểm phải là số từ 0 đến 10!');
+    if (inputEl) inputEl.value = (store[sbdKey] && store[sbdKey][subj] !== undefined) ? store[sbdKey][subj] : '';
+    return;
+  }
+  if (!store[sbdKey]) store[sbdKey] = {};
+  store[sbdKey][subj] = clean;
+  saveState();
+}
+
+function onScoreCellMouseDown(ev, r, c) {
+  const key = `${currentScoreRows[r].sbdKey}||${currentScoreSubjs[c]}`;
+  if (ev.ctrlKey || ev.metaKey) {
+    if (selectedScoreCells.has(key)) selectedScoreCells.delete(key);
+    else selectedScoreCells.add(key);
+    syncSelectedScoreHighlight();
+    return;
+  }
+  if (ev.shiftKey && dragAnchor) {
+    selectScoreRect(dragAnchor.r, dragAnchor.c, r, c);
+    return;
+  }
+  dragAnchor = { r, c };
+  isDraggingScore = true;
+  selectedScoreCells.clear();
+  selectedScoreCells.add(key);
+  syncSelectedScoreHighlight();
+}
+
+function onScoreCellMouseEnter(ev, r, c) {
+  if (!isDraggingScore || !dragAnchor) return;
+  selectScoreRect(dragAnchor.r, dragAnchor.c, r, c);
+}
+
+function onScoreInputFocus(ev, r, c) {
+  const key = `${currentScoreRows[r].sbdKey}||${currentScoreSubjs[c]}`;
+  if (!selectedScoreCells.has(key)) {
+    dragAnchor = { r, c };
+    selectedScoreCells.clear();
+    selectedScoreCells.add(key);
+    syncSelectedScoreHighlight();
+  }
+}
+
+function selectScoreRect(r1, c1, r2, c2) {
+  const rMin = Math.min(r1, r2), rMax = Math.max(r1, r2);
+  const cMin = Math.min(c1, c2), cMax = Math.max(c1, c2);
+  selectedScoreCells.clear();
+  for (let r = rMin; r <= rMax; r++) {
+    for (let c = cMin; c <= cMax; c++) {
+      if (currentScoreRows[r] && currentScoreSubjs[c] !== undefined) {
+        selectedScoreCells.add(`${currentScoreRows[r].sbdKey}||${currentScoreSubjs[c]}`);
+      }
+    }
+  }
+  syncSelectedScoreHighlight();
+}
+
+function syncSelectedScoreHighlight() {
+  document.querySelectorAll('#scoreBody td.score-cell[data-key]').forEach(td => {
+    const key = td.getAttribute('data-key');
+    td.classList.toggle('selected-cell', selectedScoreCells.has(key));
+  });
+  updateSelectedScoreUI();
+}
+
+function updateSelectedScoreUI() {
+  const cnt = document.getElementById('selectedScoreCount');
+  const btn = document.getElementById('btnClearSelectedScores');
+  if (cnt) cnt.textContent = selectedScoreCells.size;
+  if (btn) btn.disabled = selectedScoreCells.size === 0;
+}
+
+function focusScoreCell(r, c) {
+  if (r < 0 || r >= currentScoreRows.length || c < 0 || c >= currentScoreSubjs.length) return;
+  const input = document.querySelector(`#scoreBody input[data-r="${r}"][data-c="${c}"]`);
+  if (!input) return;
+  dragAnchor = { r, c };
+  selectedScoreCells.clear();
+  selectedScoreCells.add(`${currentScoreRows[r].sbdKey}||${currentScoreSubjs[c]}`);
+  syncSelectedScoreHighlight();
+  input.focus();
+  input.select();
+}
+
+function onScoreKeyDown(ev, r, c) {
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    focusScoreCell(ev.shiftKey ? r - 1 : r + 1, c);
+  } else if (ev.key === 'ArrowDown') {
+    ev.preventDefault();
+    focusScoreCell(r + 1, c);
+  } else if (ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    focusScoreCell(r - 1, c);
+  } else if (ev.key === 'ArrowRight' && ev.target.selectionEnd === ev.target.value.length) {
+    ev.preventDefault();
+    focusScoreCell(r, c + 1);
+  } else if (ev.key === 'ArrowLeft' && ev.target.selectionStart === 0) {
+    ev.preventDefault();
+    focusScoreCell(r, c - 1);
+  } else if (ev.key === 'Tab') {
+    ev.preventDefault();
+    if (ev.shiftKey) {
+      if (c > 0) focusScoreCell(r, c - 1);
+      else focusScoreCell(r - 1, currentScoreSubjs.length - 1);
+    } else {
+      if (c < currentScoreSubjs.length - 1) focusScoreCell(r, c + 1);
+      else focusScoreCell(r + 1, 0);
+    }
+  }
+}
+
+function onScorePaste(ev, startR, startC) {
+  const text = (ev.clipboardData || window.clipboardData).getData('text');
+  if (!text || (!text.includes('\t') && !text.includes('\n'))) return;
+  ev.preventDefault();
+  const lines = text.replace(/\r/g, '').split('\n').filter((l, i, arr) => i < arr.length - 1 || l.trim() !== '');
+  const store = getScoreStore();
+  let updated = 0, skipped = 0;
+
+  lines.forEach((line, rOff) => {
+    const r = startR + rOff;
+    if (r >= currentScoreRows.length) return;
+    const cols = line.split('\t');
+    cols.forEach((raw, cOff) => {
+      const c = startC + cOff;
+      if (c >= currentScoreSubjs.length) return;
+      const sbdKey = currentScoreRows[r].sbdKey;
+      const subj = currentScoreSubjs[c];
+      const clean = String(raw ?? '').replace(',', '.').trim();
+      if (clean === '') {
+        if (store[sbdKey]) delete store[sbdKey][subj];
+        return;
+      }
+      const num = Number(clean);
+      if (!isNaN(num) && num >= 0 && num <= 10) {
+        if (!store[sbdKey]) store[sbdKey] = {};
+        store[sbdKey][subj] = clean;
+        updated++;
+      } else {
+        skipped++;
+      }
+    });
+  });
+
+  saveState();
+  renderScoreTable();
+  showToast(`Đã dán ${updated} ô điểm từ Excel/Google Sheets` + (skipped ? ` (bỏ qua ${skipped} ô không hợp lệ)` : ''));
+}
+
+function clearScoreSelection() {
+  selectedScoreCells.clear();
+  dragAnchor = null;
+  isDraggingScore = false;
+  document.querySelectorAll('#scoreBody td.score-cell').forEach(td => {
+    td.classList.remove('selected-cell', 'active-cell');
+  });
+  if (document.activeElement && document.activeElement.closest('#scoreBody')) {
+    document.activeElement.blur();
+  }
+  updateSelectedScoreUI();
+  showToast('Đã bỏ chọn vùng ô điểm');
+}
+
+function clearSelectedScoreCells() {
+  if (!selectedScoreCells.size) return;
+  if (!confirm(`Xoá điểm của ${selectedScoreCells.size} ô đang chọn? (Cột STT, SBD, Họ tên, Ngày sinh, Lớp được giữ nguyên)`)) return;
+  const store = getScoreStore();
+  let cleared = 0;
+  selectedScoreCells.forEach(key => {
+    const [sbdKey, subj] = key.split('||');
+    if (store[sbdKey] && store[sbdKey][subj] !== undefined) {
+      delete store[sbdKey][subj];
+      cleared++;
+    }
+  });
+  saveState();
+  selectedScoreCells.clear();
+  renderScoreTable();
+  showToast(`Đã xoá điểm ${cleared} ô đã chọn`);
+}
+
+document.addEventListener('mouseup', () => { isDraggingScore = false; });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Delete' && selectedScoreCells.size > 0) {
+    const active = document.activeElement;
+    if (active && active.tagName === 'INPUT' && active.closest('#scoreBody') && selectedScoreCells.size === 1) return;
+    if (document.getElementById('tab5')?.classList.contains('active')) {
+      clearSelectedScoreCells();
+    }
+  }
+});
+
+function buildScoreSheetsData(withScores) {
+  const cfg = getActiveConfig();
+  const mode = getScGroupMode();
+  const groups = getScSelectedGroups();
+  const store = getScoreStore();
+  const sheets = [];
+
+  if (groups.length > 1) {
+    const unionSubjs = getDeclaredSubjectsUnion(groups);
+    const aoa = [
+      [`BẢNG GHI TÊN GHI ĐIỂM - ${cfg.branch.toUpperCase()}`],
+      [`Tổng hợp toàn điểm thi | ${cfg.examName}`],
+      [],
+      ['STT', 'SBD', 'Họ và tên', 'Ngày sinh', 'Lớp', ...unionSubjs]
+    ];
+    let stt = 1;
+    groups.forEach(g => {
+      g.students.forEach(st => {
+        const sbdKey = getStudentScoreKey(st, stt - 1);
+        const rec = store[sbdKey] || {};
+        aoa.push([
+          stt++, st.sbd || '', st.name || '', st.dob || '', st.cls || '',
+          ...unionSubjs.map(m => withScores ? (rec[m] !== undefined ? rec[m] : '') : '')
+        ]);
+      });
+    });
+    sheets.push({ name: 'Tổng hợp', aoa, subjs: unionSubjs });
+  }
+
+  groups.forEach((g, gIdx) => {
+    const isClass = g.mode === 'class';
+    const roomStr = String(g.room).padStart(2, '0');
+    const subjs = getDeclaredSubjectsForKhoi(g.khoi);
+    const title = isClass ? `BẢNG GHI TÊN GHI ĐIỂM - LỚP ${g.cls}` : `BẢNG GHI TÊN GHI ĐIỂM - PHÒNG ${roomStr} (K${g.khoi})`;
+    const aoa = [
+      [title],
+      [`${cfg.branch} | ${cfg.examName}`],
+      [],
+      ['STT', 'SBD', 'Họ và tên', 'Ngày sinh', 'Lớp', ...subjs]
+    ];
+    g.students.forEach((st, idx) => {
+      const sbdKey = getStudentScoreKey(st, idx);
+      const rec = store[sbdKey] || {};
+      aoa.push([
+        idx + 1, st.sbd || '', st.name || '', st.dob || '', st.cls || '',
+        ...subjs.map(m => withScores ? (rec[m] !== undefined ? rec[m] : '') : '')
+      ]);
+    });
+    const sheetName = (isClass ? `Lop_${g.cls}` : `Phòng ${roomStr}`).replace(/[\/?*[\]]/g, '').slice(0, 31);
+    sheets.push({ name: sheetName || `Sheet_${gIdx+1}`, aoa, subjs });
+  });
+  return sheets;
+}
+
+function downloadScoreTemplate() {
+  const sheets = buildScoreSheetsData(false);
+  if (!sheets.length) return showToast('Chưa có danh sách HS ở Tab 3 để xuất mẫu');
+  if (typeof XLSX !== 'undefined') {
+    try {
+      const wb = XLSX.utils.book_new();
+      sheets.forEach(sh => {
+        const ws = XLSX.utils.aoa_to_sheet(sh.aoa);
+        ws['!cols'] = [{ wch: 6 }, { wch: 13 }, { wch: 26 }, { wch: 13 }, { wch: 8 }, ...sh.subjs.map(() => ({ wch: 10 }))];
+        XLSX.utils.book_append_sheet(wb, ws, sh.name);
+      });
+      XLSX.writeFile(wb, 'Mau_Bang_Ghi_Ten_Ghi_Diem_Na_Sang.xlsx');
+      showToast(`Đã xuất file Excel mẫu (${sheets.length} sheet) theo đúng cấu trúc!`);
+      return;
+    } catch (err) {
+      console.error('Lỗi xuất XLSX mẫu:', err);
+    }
+  }
+  const sh = sheets[0];
+  const rowsHtml = sh.aoa.map((r, i) => '<tr>' + r.map(c => i === 3 ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('') + '</tr>').join('');
+  const xls = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}th,td{border:1px solid #000;padding:4px 6px;}</style></head><body><table>${rowsHtml}</table></body></html>`;
+  downloadBlob(xls, 'Mau_Bang_Ghi_Ten_Ghi_Diem_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  showToast('Đã xuất file Excel mẫu (.xls)');
+}
+
+function exportScoreExcel() {
+  const sheets = buildScoreSheetsData(true);
+  if (!sheets.length) return showToast('Không có dữ liệu để xuất');
+  if (typeof XLSX !== 'undefined') {
+    const wb = XLSX.utils.book_new();
+    sheets.forEach(sh => {
+      const ws = XLSX.utils.aoa_to_sheet(sh.aoa);
+      ws['!cols'] = [{ wch: 6 }, { wch: 13 }, { wch: 26 }, { wch: 13 }, { wch: 8 }, ...sh.subjs.map(() => ({ wch: 10 }))];
+      XLSX.utils.book_append_sheet(wb, ws, sh.name);
+    });
+    XLSX.writeFile(wb, 'Bang_Ghi_Ten_Ghi_Diem_Na_Sang.xlsx');
+    showToast(`Đã xuất bảng điểm Excel (${sheets.length} sheet)!`);
+  } else {
+    downloadBlob(`<html><head><meta charset="utf-8"></head><body>${buildScorePrintHTML()}</body></html>`, 'Bang_Ghi_Ten_Ghi_Diem_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+  }
+}
+
+function importScoreExcel(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const store = getScoreStore();
+
+  const normText = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const declaredSubjs = getDeclaredSubjectsUnion(getRoomGroups());
+
+  // Ánh xạ tên cột môn trong Excel -> đúng tên môn đã khai báo ở Tab 2
+  const resolveSubjName = (excelHeader) => {
+    const h = normText(excelHeader);
+    if (!h) return '';
+    const exact = declaredSubjs.find(s => normText(s) === h);
+    if (exact) return exact;
+    const partial = declaredSubjs.find(s => normText(s).includes(h) || h.includes(normText(s)));
+    return partial || String(excelHeader).trim();
+  };
+
+  // Hàm xử lý 1 mảng 2 chiều (aoa) từ bất kỳ sheet nào
+  const processSheetRows = (rows) => {
+    let hdrIdx = -1;
+    let sbdCol = -1;
+    let nameCol = -1;
+    let clsCol = -1;
+
+    for (let i = 0; i < Math.min(15, rows.length); i++) {
+      const r = (rows[i] || []).map(normText);
+      const foundSbd = r.findIndex(x => x === 'sbd' || x === 'số bd' || x === 'số báo danh' || x.includes('sbd'));
+      if (foundSbd >= 0) {
+        hdrIdx = i;
+        sbdCol = foundSbd;
+        nameCol = r.findIndex(x => x.includes('họ') || x.includes('tên'));
+        clsCol = r.findIndex(x => x === 'lớp' || x.includes('lớp'));
+        break;
+      }
+    }
+    if (hdrIdx < 0 || sbdCol < 0) return 0;
+
+    const headers = (rows[hdrIdx] || []).map(x => String(x ?? '').trim());
+    const baseLabels = ['stt', 'số tt', 'sbd', 'số bd', 'số báo danh', 'họ và tên', 'họ tên', 'họ và tên thí sinh', 'ngày sinh', 'lớp', 'giới tính', 'nơi sinh', 'nơi ở', 'ghi chú', 'phòng', 'phòng thi'];
+    const subjCols = [];
+    headers.forEach((h, cIdx) => {
+      if (h && !baseLabels.includes(normText(h))) {
+        subjCols.push({ cIdx, subj: resolveSubjName(h) });
+      }
+    });
+    if (!subjCols.length) return 0;
+
+    // Tạo bảng tra cứu SBD trong phần mềm để khớp chính xác cả khi thiếu số 0 ở đầu
+    const stBySbd = new Map();
+    const stByName = new Map();
+    state.students.forEach((st, idx) => {
+      const key = getStudentScoreKey(st, idx);
+      const cleanSbd = String(st.sbd || '').trim();
+      if (cleanSbd) {
+        stBySbd.set(cleanSbd, key);
+        const noZero = cleanSbd.replace(/^0+/, '');
+        if (noZero) stBySbd.set(noZero, key);
+      }
+      const nm = normText(st.name);
+      if (nm) stByName.set(nm, key);
+    });
+
+    let count = 0;
+    for (let i = hdrIdx + 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const rawSbd = String(r[sbdCol] ?? '').trim();
+      const rawName = nameCol >= 0 ? normText(r[nameCol]) : '';
+      if (!rawSbd && !rawName) continue;
+
+      let targetKey = stBySbd.get(rawSbd) || stBySbd.get(rawSbd.replace(/^0+/, '')) || stByName.get(rawName) || rawSbd;
+      if (!targetKey) continue;
+      if (!store[targetKey]) store[targetKey] = {};
+
+      subjCols.forEach(({ cIdx, subj }) => {
+        const rawVal = String(r[cIdx] ?? '').replace(',', '.').trim();
+        if (rawVal === '') return;
+        const num = Number(rawVal);
+        if (!isNaN(num) && num >= 0 && num <= 10) {
+          store[targetKey][subj] = rawVal;
+          count++;
+        }
+      });
+    }
+    return count;
+  };
+
+  const finalizeImport = (updatedCount, sheetCount) => {
+    saveState();
+    renderScoreTable();
+    renderScoreStats();
+    if (updatedCount > 0) {
+      showToast(`Đã tải và đồng bộ ${updatedCount} ô điểm từ ${sheetCount} sheet!`);
+    } else {
+      alert('Không tìm thấy ô điểm hợp lệ nào (số từ 0 đến 10) trong file Excel.\nVui lòng kiểm tra:\n1. File có dòng tiêu đề chứa cột SBD và tên các môn thi.\n2. Các ô điểm nằm đúng cột môn thi và là số từ 0–10.');
+    }
+  };
+
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        let updatedCount = 0;
+        // Đọc TẤT CẢ các sheet (tránh trường hợp người dùng chỉ nhập điểm ở sheet Phòng 01, 02... mà không nhập ở sheet Tổng hợp)
+        wb.SheetNames.forEach(shName => {
+          const ws = wb.Sheets[shName];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+          updatedCount += processSheetRows(rows);
+        });
+        finalizeImport(updatedCount, wb.SheetNames.length);
+      } catch (err) {
+        alert('Không đọc được file Excel điểm: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+    ev.target.value = '';
+    return;
+  }
+
+  // Fallback đọc file CSV / TSV / HTML .xls khi offline
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result || '';
+    let updatedCount = 0;
+    if (/<table/i.test(text)) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(text, 'text/html');
+      const trs = Array.from(doc.querySelectorAll('tr'));
+      const rows = trs.map(tr => Array.from(tr.querySelectorAll('td, th')).map(td => td.textContent.trim()));
+      updatedCount = processSheetRows(rows);
+    } else {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      const rows = lines.map(l => l.split(l.includes('\t') ? '\t' : ',').map(c => c.replace(/^"|"$/g, '').trim()));
+      updatedCount = processSheetRows(rows);
+    }
+    finalizeImport(updatedCount, 1);
+  };
+  reader.readAsText(file, 'utf-8');
+  ev.target.value = '';
+}
+
+function buildScorePrintHTML() {
+  const cfg = getActiveConfig();
+  const groups = getScSelectedGroups();
+  const store = getScoreStore();
+
+  const pages = groups.map(g => {
+    const isClass = g.mode === 'class';
+    const roomStr = String(g.room).padStart(2, '0');
+    const subjs = getDeclaredSubjectsForKhoi(g.khoi);
+    const title = isClass ? `BẢNG GHI TÊN GHI ĐIỂM - LỚP ${esc(g.cls)}` : `BẢNG GHI TÊN GHI ĐIỂM - PHÒNG ${roomStr} (KHỐI ${g.khoi})`;
+
+    const rows = g.students.map((st, idx) => {
+      const sbdKey = getStudentScoreKey(st, idx);
+      const rec = store[sbdKey] || {};
+      return `<tr>
+        <td style="text-align:center">${idx + 1}</td>
+        <td style="text-align:center">${esc(st.sbd || '')}</td>
+        <td>${esc(st.name || '')}</td>
+        <td style="text-align:center">${esc(st.dob || '')}</td>
+        <td style="text-align:center">${esc(st.cls || '')}</td>
+        ${subjs.map(m => `<td style="text-align:center;font-weight:bold">${esc(rec[m] !== undefined ? rec[m] : '')}</td>`).join('')}
+      </tr>`;
+    }).join('');
+
+    return `<div class="doc-page">
+      <table class="doc-header-tbl" style="width:100%;border-collapse:collapse;border:none;margin-bottom:6px;">
+        <tr>
+          <td style="width:40%;border:none;text-align:center;vertical-align:top;font-size:11.5px;line-height:1.35;">
+            <p style="margin:0;"><strong>${esc(cfg.school)}</strong></p>
+            <p style="margin:0;"><strong>${esc(cfg.branch)}</strong></p>
+          </td>
+          <td style="width:60%;border:none;text-align:center;vertical-align:top;font-size:11.5px;line-height:1.35;">
+            <p style="margin:0;font-size:13.5px;"><strong>${title}</strong></p>
+            <p style="margin:0;"><em>${esc(cfg.examName)}</em></p>
+          </td>
+        </tr>
+      </table>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #000;font-size:11px;">
+        <thead>
+          <tr>
+            <th style="width:36px;border:1px solid #000;background:#f1f5f9;text-align:center;padding:4px 2px;">STT</th>
+            <th style="width:92px;border:1px solid #000;background:#f1f5f9;text-align:center;padding:4px 3px;">SBD</th>
+            <th style="border:1px solid #000;background:#f1f5f9;text-align:center;padding:4px 4px;">Họ và tên</th>
+            <th style="width:80px;border:1px solid #000;background:#f1f5f9;text-align:center;padding:4px 3px;">Ngày sinh</th>
+            <th style="width:48px;border:1px solid #000;background:#f1f5f9;text-align:center;padding:4px 2px;">Lớp</th>
+            ${subjs.map(m => `<th style="width:52px;border:1px solid #000;background:#f1f5f9;text-align:center;padding:4px 2px;">${esc(m)}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <table class="doc-footer-tbl" style="width:100%;border-collapse:collapse;border:none;margin-top:12px;">
+        <tr>
+          <td style="width:50%;border:none;text-align:center;font-size:11.5px;vertical-align:top;">
+            <p style="margin:0;"><em>Tổng số: ${g.students.length} học sinh</em></p>
+            <p style="margin:4px 0 0 0;"><strong>NGƯỜI LẬP BẢNG</strong></p>
+          </td>
+          <td style="width:50%;border:none;text-align:center;font-size:11.5px;vertical-align:top;">
+            <p style="margin:0;"><em>Ngày ${esc(cfg.markDate)}</em></p>
+            <p style="margin:4px 0 0 0;"><strong>${esc(cfg.chamThi)}</strong></p>
+          </td>
+        </tr>
+      </table>
+    </div>`;
+  }).join('');
+
+  return pages || '<div class="doc-page"><p>Chưa có dữ liệu.</p></div>';
+}
+
+function previewScoreTable() {
+  openPreview('Xem trước Bảng ghi tên ghi điểm', buildScorePrintHTML(), false);
+}
+
+function printScoreTable() {
+  executePrint(buildScorePrintHTML(), false);
+}
+
+function exportScoreWord() {
+  const html = buildScorePrintHTML();
+  const tmpDiv = document.createElement('div');
+  tmpDiv.innerHTML = html;
+  const pages = Array.from(tmpDiv.querySelectorAll('.doc-page'));
+  if (!pages.length) return showToast('Không có dữ liệu bảng điểm để xuất Word');
+
+  let sectionCSS = '';
+  let wordBody = '';
+  pages.forEach((p, i) => {
+    const secName = 'ScoreSection' + (i + 1);
+    sectionCSS += `
+  @page ${secName} {
+    size: 21.0cm 29.7cm;
+    mso-page-orientation: portrait;
+    margin: 1.2cm 1.0cm 1.2cm 1.2cm;
+    mso-header-margin: 0cm;
+    mso-footer-margin: 0cm;
+    mso-header: none;
+    mso-footer: none;
+  }
+  div.${secName} { page: ${secName}; }`;
+    if (i > 0) {
+      wordBody += '\n<br clear="all" style="page-break-before:always;mso-break-type:section-break">\n';
+    }
+    wordBody += `<div class="${secName}">${p.innerHTML}</div>`;
+  });
+
+  const wordHTML = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<!--[if gte mso 9]>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page {
+    size: 21.0cm 29.7cm;
+    mso-page-orientation: portrait;
+    margin: 1.2cm 1.0cm 1.2cm 1.2cm;
+    mso-header-margin: 0cm;
+    mso-footer-margin: 0cm;
+  }${sectionCSS}
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    color: #000;
+    margin: 0;
+    padding: 0;
+  }
+  p { margin: 2pt 0; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: auto;
+    margin-top: 6pt;
+  }
+  th, td {
+    border: 1px solid #000;
+    padding: 3.5pt 4pt;
+    font-size: 10.5pt;
+    vertical-align: middle;
+  }
+  th {
+    background-color: #f1f5f9;
+    font-weight: bold;
+    text-align: center;
+  }
+  .doc-header-tbl td, .doc-footer-tbl td {
+    border: none !important;
+    padding: 2pt 4pt;
+    vertical-align: top;
+  }
+</style>
+</head>
+<body>
+${wordBody}
+</body>
+</html>`;
+  downloadBlob(wordHTML, 'Bang_Ghi_Ten_Ghi_Diem_Na_Sang.doc', 'application/msword;charset=utf-8;');
+  showToast('Đã xuất file Word A4 dọc đẹp chuẩn (' + pages.length + ' trang)');
+}
+
+function renderScoreStats() {
+  const cardsEl = document.getElementById('scoreStatsCards');
+  const tbody = document.getElementById('scoreStatsBody');
+  if (!cardsEl || !tbody) return;
+  const mode = document.getElementById('stGroupMode')?.value || 'all';
+  const store = getScoreStore();
+
+  let groups = [];
+  if (mode === 'class') {
+    groups = getClassGroups().map(g => ({ label: `Lớp ${g.cls}`, khoi: g.khoi, students: g.students }));
+  } else if (mode === 'room') {
+    groups = getRoomGroups().map(g => ({ label: `K${g.khoi} - Phòng ${String(g.room).padStart(2,'0')}`, khoi: g.khoi, students: g.students }));
+  } else if (mode === 'khoi') {
+    [6, 7, 8, 9].forEach(k => {
+      const sts = state.students.filter(s => String(s.cls || '').trim().charAt(0) === String(k));
+      if (sts.length) groups.push({ label: `Khối ${k}`, khoi: k, students: sts });
+    });
+  } else {
+    groups = [{ label: 'Toàn điểm thi', khoi: 'all', students: state.students }];
+  }
+
+  let totalScores = 0, sumScores = 0, cntGioi = 0, cntKha = 0, cntDat = 0, cntChuaDat = 0;
+  const rowsHTML = [];
+  groups.forEach(g => {
+    const subjs = g.khoi === 'all' ? getDeclaredSubjectsUnion(getRoomGroups()) : getDeclaredSubjectsForKhoi(g.khoi);
+    subjs.forEach(m => {
+      const vals = [];
+      g.students.forEach((st, idx) => {
+        const key = getStudentScoreKey(st, idx);
+        const raw = store[key]?.[m];
+        if (raw !== undefined && raw !== '') {
+          const v = Number(raw);
+          if (!isNaN(v)) vals.push(v);
+        }
+      });
+      const n = vals.length;
+      const avg = n ? (vals.reduce((a, b) => a + b, 0) / n).toFixed(2) : '—';
+      const max = n ? Math.max(...vals).toFixed(2) : '—';
+      const min = n ? Math.min(...vals).toFixed(2) : '—';
+      const gioi = vals.filter(v => v >= 8).length;
+      const kha = vals.filter(v => v >= 6.5 && v < 8).length;
+      const dat = vals.filter(v => v >= 5 && v < 6.5).length;
+      const chua = vals.filter(v => v < 5).length;
+
+      if (mode === 'all') {
+        totalScores += n;
+        sumScores += vals.reduce((a, b) => a + b, 0);
+        cntGioi += gioi; cntKha += kha; cntDat += dat; cntChuaDat += chua;
+      }
+
+      rowsHTML.push(`<tr>
+        <td><strong>${esc(g.label)}</strong></td>
+        <td style="text-align:center">${esc(m)}</td>
+        <td style="text-align:center">${g.students.length}</td>
+        <td style="text-align:center">${n}</td>
+        <td style="text-align:center;font-weight:700">${avg}</td>
+        <td style="text-align:center">${max}</td>
+        <td style="text-align:center">${min}</td>
+        <td style="text-align:center">${gioi}</td>
+        <td style="text-align:center">${kha}</td>
+        <td style="text-align:center">${dat}</td>
+        <td style="text-align:center">${chua}</td>
+      </tr>`);
+    });
+  });
+
+  if (mode !== 'all') {
+    const allSubjs = getDeclaredSubjectsUnion(getRoomGroups());
+    state.students.forEach((st, idx) => {
+      const key = getStudentScoreKey(st, idx);
+      allSubjs.forEach(m => {
+        const raw = store[key]?.[m];
+        if (raw !== undefined && raw !== '') {
+          const v = Number(raw);
+          if (!isNaN(v)) {
+            totalScores++; sumScores += v;
+            if (v >= 8) cntGioi++;
+            else if (v >= 6.5) cntKha++;
+            else if (v >= 5) cntDat++;
+            else cntChuaDat++;
+          }
+        }
+      });
+    });
+  }
+
+  cardsEl.innerHTML = `
+    <div class="stat-card"><div class="val">${state.students.length}</div><div class="lbl">Tổng học sinh</div></div>
+    <div class="stat-card"><div class="val">${totalScores}</div><div class="lbl">Tổng lượt điểm đã nhập</div></div>
+    <div class="stat-card"><div class="val">${totalScores ? (sumScores / totalScores).toFixed(2) : '—'}</div><div class="lbl">Điểm trung bình chung</div></div>
+    <div class="stat-card"><div class="val" style="color:#0f766e">${cntGioi}</div><div class="lbl">Giỏi (≥ 8.0)</div></div>
+    <div class="stat-card"><div class="val" style="color:#2563eb">${cntKha}</div><div class="lbl">Khá (6.5 – &lt;8.0)</div></div>
+    <div class="stat-card"><div class="val" style="color:#b45309">${cntDat}</div><div class="lbl">Đạt (5.0 – &lt;6.5)</div></div>
+    <div class="stat-card"><div class="val" style="color:#b91c1c">${cntChuaDat}</div><div class="lbl">Chưa đạt (&lt; 5.0)</div></div>
+  `;
+  tbody.innerHTML = rowsHTML.join('') || `<tr><td colspan="11" style="text-align:center;padding:12px;">Chưa có dữ liệu thống kê.</td></tr>`;
+}
+
+function exportStatsExcel() {
+  const tbl = document.getElementById('scoreStatsTable');
+  if (!tbl) return;
+  const html = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}th,td{border:1px solid #000;padding:4px 6px;}</style></head><body>${tbl.outerHTML}</body></html>`;
+  downloadBlob(html, 'Thong_Ke_Diem_Na_Sang.xls', 'application/vnd.ms-excel;charset=utf-8;');
+}
+
+/* ==================== PRINT & MODAL HELPERS ==================== */
+function openPreview(title, html, landscape) {
+  lastPrintHTML = html;
+  lastPrintLandscape = landscape;
+  document.getElementById('previewTitle').textContent = title;
+  const body = document.getElementById('previewBody');
+  body.innerHTML = html;
+  body.querySelectorAll('.doc-page').forEach((p, idx) => {
+    p.style.maxWidth = landscape ? '1120px' : '794px';
+    p.style.width = '100%';
+    p.style.border = '1px solid #cbd5e1';
+    p.style.marginBottom = '28px';
+    const badge = document.createElement('div');
+    badge.className = 'no-print';
+    badge.style.cssText = 'font-family:Segoe UI,Arial,sans-serif;font-size:12px;font-weight:700;color:#1b365d;background:#e2e8f0;padding:4px 10px;border-radius:4px;margin-bottom:8px;display:inline-block;';
+    badge.textContent = `Trang / Phòng thứ ${idx + 1} / ${body.querySelectorAll('.doc-page').length}`;
+    p.insertBefore(badge, p.firstChild);
+  });
+  document.getElementById('previewModal').classList.add('show');
+}
+
+function closePreview() {
+  document.getElementById('previewModal').classList.remove('show');
+}
+
+function printFromModal() {
+  executePrint(lastPrintHTML, lastPrintLandscape);
+}
+
+function executePrint(html, landscape) {
+  const sizeRule = landscape ? 'A4 landscape' : 'A4 portrait';
+  const printDoc = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title> </title>
+<style>
+  @page {
+    size: ${sizeRule};
+    margin: 0mm !important;
+  }
+  @media print {
+    @page {
+      size: ${sizeRule};
+      margin: 0mm !important;
+    }
+    html, body {
+      margin: 0mm !important;
+      padding: 0mm !important;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+  }
+  .doc-page {
+    width: 100%;
+    padding: ${landscape ? '6mm 8mm' : '8mm 10mm'};
+    page-break-after: always;
+    break-after: page;
+  }
+  .doc-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: ${landscape ? '10.5px' : '11.5px'};
+  }
+  th, td {
+    border: 1px solid #000;
+    padding: 2.5px 4px;
+    vertical-align: middle;
+  }
+  th {
+    background: #f2f2f2;
+    text-align: center;
+    font-weight: bold;
+  }
+  .doc-header-tbl td, .doc-footer-tbl td {
+    border: none !important;
+    padding: 2px 4px;
+    vertical-align: top;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  @media print {
+    .no-print { display: none !important; }
+  }
+</style>
+</head>
+<body>
+${html}
+<script>
+  window.onload = function() {
+    setTimeout(function() {
+      window.focus();
+      window.print();
+    }, 250);
+  };
+<\/script>
+</body>
+</html>`;
+
+  const w = window.open('', '_blank', 'width=1180,height=780');
+  if (w) {
+    w.document.open();
+    w.document.write(printDoc);
+    w.document.close();
+  } else {
+    // Fallback nếu trình duyệt chặn popup
+    const pa = document.getElementById('printArea');
+    pa.innerHTML = `<style>@media print { @page { size: ${sizeRule}; margin: 0mm !important; } html, body { margin: 0 !important; padding: 0 !important; } }</style>` + html;
+    window.print();
+  }
+}
+
+/* ==================== BACKUP / RESTORE ==================== */
+function backupData() {
+  const ts = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+  downloadBlob(JSON.stringify(state, null, 2), `Sao_Luu_Ky_Thi_Na_Sang_${ts}.json`, 'application/json;charset=utf-8;');
+  showToast('Đã sao lưu dữ liệu thành công');
+}
+
+function restoreData(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!Array.isArray(parsed.students) || !Array.isArray(parsed.configs)) {
+        return alert('Tệp JSON không đúng định dạng sao lưu!');
+      }
+      if (!confirm(`Phục hồi ${parsed.students.length} học sinh và ${parsed.configs.length} cấu hình kì thi?`)) return;
+      state = parsed;
+      saveState();
+      loadConfigToForm();
+      renderStudents();
+      populateRoomOptions();
+      showToast('Đã phục hồi dữ liệu thành công!');
+    } catch (err) {
+      alert('Không thể đọc tệp JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+  ev.target.value = '';
+}
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+window.examSyncSnapshot=()=>JSON.parse(JSON.stringify(state));
+window.examSyncApply=function(data){
+ if(!data||!Array.isArray(data.students)||!Array.isArray(data.teachers)||!Array.isArray(data.configs)||!data.configs.length)throw Error('Bản lưu kỳ thi không hợp lệ.');
+ state=JSON.parse(JSON.stringify(data));selectedHS.clear();selectedGV.clear();selectedScoreCells.clear();
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+ loadConfigToForm();renderStudents();populateRoomOptions();populateSdOptions();renderTeachers();populateScOptions();renderScoreTable();renderScoreStats();
+ document.getElementById('saveStatus').textContent='✓ Đã nhận dữ liệu từ Google Sheets';
+};
+
+// Init
+loadState();
+loadConfigToForm();
+renderStudents();
+populateRoomOptions();
+populateSdOptions();
+renderTeachers();
+</script>
+
+<script>
+(function(){
+const PREF='exam_google_sync_prefs_empty_v1',TAB='KY_THI_SYNC',KEY='ky_thi_na_sang_empty_v1';
+let token='',baseRevision='',baseHash='',dirty=false,busy=false,timer=null,debounce=null;
+const $=id=>document.getElementById(id);
+const status=t=>{$('examSyncStatus').textContent=t;};
+function config(){return {client:$('examSyncClient').value.trim(),url:$('examSyncUrl').value.trim(),auto:$('examSyncAuto').checked,period:Number($('examSyncInterval').value)||60};}
+function savePrefs(){localStorage.setItem(PREF,JSON.stringify(config()));}
+function sheetId(){const m=config().url.match(/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);if(!m)throw Error('Đường dẫn Google Sheets không hợp lệ');return m[1];}
+function snapshot(){return JSON.parse(JSON.stringify(window.examSyncSnapshot()));}
+function valid(d){return d&&Array.isArray(d.students)&&Array.isArray(d.teachers)&&Array.isArray(d.configs)&&d.configs.length>0;}
+function hash(d){const x=JSON.parse(JSON.stringify(d));delete x.lastSaved;return JSON.stringify(x);}
+async function api(url,options={}){const r=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,...(options.headers||{})}});let d={};try{d=await r.json();}catch(e){}if(!r.ok){if(r.status===401)token='';throw Error(d.error?.message||'Google API '+r.status);}return d;}
+function root(){return 'https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheetId());}
+async function ensureTab(){const r=await api(root()+'?fields=sheets.properties.title');if((r.sheets||[]).some(x=>x.properties?.title===TAB))return;await api(root()+':batchUpdate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{addSheet:{properties:{title:TAB,gridProperties:{rowCount:1000,columnCount:2}}}}]})});}
+async function read(){await ensureTab();const r=await api(root()+'/values/'+encodeURIComponent("'"+TAB+"'!A1:B1000"));const rows=r.values||[];if(rows[0]?.[0]!=='KY_THI_SYNC_V1')return null;const revision=String(rows[1]?.[0]||'');const n=Number(rows[2]?.[0]);if(!revision||!Number.isInteger(n)||n<1||n>950)throw Error('Bản đồng bộ thiếu thông tin');const raw=rows.slice(3,3+n).map(x=>x[1]||'').join('');let data;try{data=JSON.parse(raw);}catch(e){throw Error('Dữ liệu JSON bị lỗi');}if(!valid(data))throw Error('Bản lưu không đúng cấu trúc kỳ thi');return {revision,data};}
+async function write(data){const parts=JSON.stringify(data).match(/[\s\S]{1,20000}/g)||[''];if(parts.length>950)throw Error('Dữ liệu quá lớn cho trang đồng bộ');const revision=new Date().toISOString()+'_'+Math.random().toString(36).slice(2,8);const rows=[['KY_THI_SYNC_V1','Không sửa trực tiếp'],[revision,new Date().toISOString()],[parts.length,'Số phần'],...parts.map((p,i)=>[i+1,p])];await api(root()+'/values/'+encodeURIComponent("'"+TAB+"'!A1:B"+rows.length)+'?valueInputOption=RAW',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range:"'"+TAB+"'!A1:B"+rows.length,majorDimension:'ROWS',values:rows})});baseRevision=revision;baseHash=hash(data);dirty=false;status('✅ Đã đẩy dữ liệu lên Google Sheets.');}
+async function sync(action){if(busy)return;if(!token)return status('Chưa đăng nhập Google.');busy=true;try{const local=snapshot(),lh=hash(local),remote=await read();if(!remote){if(action==='push'){if(confirm('Khởi tạo bản sao lưu trên Sheets từ máy hiện tại?'))await write(local);}else status('Chưa có bản lưu trên Sheets. Hãy Đẩy lên Sheets thủ công sau khi kiểm tra dữ liệu.');return;}const rh=hash(remote.data),lc=dirty||(baseHash!==''&&lh!==baseHash),rc=baseRevision!==''&&remote.revision!==baseRevision;
+if(action==='push'){if((rc&&lc)||(baseRevision===''&&lh!==rh)){if(!confirm('Dữ liệu hai phía khác nhau. GHI ĐÈ bản Google Sheets?'))return;}const latest=await read();if(latest.revision!==remote.revision)return status('⚠️ Google Sheets vừa thay đổi, tạm dừng để tránh ghi đè.');await write(local);return;}
+if(action==='pull'){if(lh===rh){baseRevision=remote.revision;baseHash=lh;dirty=false;return status('✅ Hai phía đã giống nhau.');}if(!confirm('Tải từ Sheets sẽ thay thế toàn bộ dữ liệu kỳ thi trên máy này. Thầy đã sao lưu JSON chưa?'))return;window.examSyncApply(remote.data);baseRevision=remote.revision;baseHash=rh;dirty=false;return status('✅ Đã tải dữ liệu và cập nhật các bảng kỳ thi.');}
+if(!baseRevision){if(lh===rh){baseRevision=remote.revision;baseHash=lh;dirty=false;status('✅ Hai phía đã đồng nhất.');}else status('⚠️ Hai phía khác nhau. Chọn Tải hoặc Đẩy thủ công lần đầu.');return;}
+if(rc&&lc)return status('⚠️ XUNG ĐỘT: hai phía cùng thay đổi. Tạm dừng tự đồng bộ.');if(rc){if(lh!==rh){if(document.activeElement?.matches('input,textarea,select'))return status('Có bản mới trên Sheets, chờ hoàn thành nhập liệu.');window.examSyncApply(remote.data);}baseRevision=remote.revision;baseHash=rh;dirty=false;return status('✅ Đã nhận cập nhật từ Google Sheets.');}if(lc){const latest=await read();if(latest.revision!==remote.revision)return status('⚠️ Sheets vừa thay đổi, không ghi đè.');await write(local);return;}status('✅ Đã kiểm tra: dữ liệu đang đồng bộ ('+new Date().toLocaleTimeString('vi-VN')+').');
+}catch(e){status('❌ '+e.message);}finally{busy=false;}}
+function schedule(){clearInterval(timer);if(token&&config().auto)timer=setInterval(()=>{if(!document.hidden)sync('auto');},config().period*1000);}
+window.examSyncOpen=()=>{$('examSyncModal').classList.add('show');};window.examSyncClose=()=>{$('examSyncModal').classList.remove('show');};
+window.examSyncLogin=()=>{const c=config();savePrefs();if(location.protocol!=='https:'&&location.hostname!=='localhost')return status('OAuth cần website HTTPS đã khai báo trong Google Cloud.');if(!c.client.endsWith('.apps.googleusercontent.com'))return status('Nhập OAuth Client ID hợp lệ.');try{sheetId();}catch(e){return status(e.message);}if(!window.google?.accounts?.oauth2)return status('Chưa tải Google Identity Services.');google.accounts.oauth2.initTokenClient({client_id:c.client,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error)return status('OAuth: '+r.error);token=r.access_token;schedule();sync('auto');}}).requestAccessToken({prompt:'consent'});};
+window.examSyncPull=()=>sync('pull');window.examSyncPush=()=>sync('push');window.examSyncLogout=()=>{token='';clearInterval(timer);clearTimeout(debounce);status('Đã ngắt kết nối.');};window.examSyncChanged=()=>{dirty=true;if(token&&config().auto){clearTimeout(debounce);debounce=setTimeout(()=>sync('auto'),5000);}};
+try{const c=JSON.parse(localStorage.getItem(PREF)||'{}');$('examSyncClient').value=c.client||'';$('examSyncUrl').value=c.url||'';$('examSyncAuto').checked=!!c.auto;$('examSyncInterval').value=String(c.period||60);}catch(e){}
+['examSyncClient','examSyncUrl','examSyncAuto','examSyncInterval'].forEach(id=>$(id).addEventListener('change',()=>{savePrefs();schedule();}));
+})();
+</script>
+</body>
+</html>
