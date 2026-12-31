@@ -804,11 +804,11 @@
 
 <div class="modal-backdrop" id="sheetSyncModal"><div class="modal" style="max-width:640px;max-height:90vh;overflow:auto">
 <h3>☁ Đồng bộ hai chiều với Google Sheets</h3>
-<p class="muted-note">Lưu toàn bộ dữ liệu thi đua, chuyên cần, lớp học, tiêu chí và các ngày theo dõi vào một trang tính riêng <b>THI_DUA_SYNC</b>. Không thay đổi các trang tính khác. Nút Tải từ Sheets đọc TheoDoi và Danh_Sach_Lop_Na_Sang. Nút Phục hồi bản SYNC đọc JSON ở THI_DUA_SYNC.</p>
+<p class="muted-note">Lưu toàn bộ dữ liệu thi đua, chuyên cần, lớp học, tiêu chí và các ngày theo dõi vào một trang tính riêng <b>THI_DUA_SYNC</b>. Không thay đổi các trang tính khác. Nút Tải từ Sheets đọc TheoDoi và Danh_Sach_Lop_Na_Sang. Nút Đẩy lên Sheets ghi TheoDoi và Danh_Sach_Lop_Na_Sang; nút Lưu bản SYNC và Phục hồi bản SYNC dành riêng cho JSON.</p>
 <div class="form-group" style="margin:12px 0"><label>OAuth Client ID (Web application)</label><input id="syncClientId" placeholder="...apps.googleusercontent.com" autocomplete="off"></div>
 <div class="form-group" style="margin:12px 0"><label>Đường dẫn Google Sheets</label><input id="syncSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off"></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0"><label style="display:flex;align-items:center;gap:6px"><input id="syncAuto" type="checkbox"> Tự đồng bộ khi có thay đổi</label><label>Kiểm tra cập nhật mỗi <select id="syncInterval"><option value="30">30 giây</option><option value="60" selected>60 giây</option><option value="120">120 giây</option></select></label></div>
-<div class="toolbar"><button class="btn btn-primary" onclick="window.sheetSyncConnect()">🔑 Đăng nhập Google</button><button class="btn btn-outline" onclick="window.sheetSyncPullTables()">📥 Tải từ Sheets</button><button class="btn btn-outline" onclick="window.sheetSyncPull()">📦 Phục hồi bản SYNC</button><button class="btn btn-success" onclick="window.sheetSyncPush()">📤 Đẩy lên Sheets</button><button class="btn btn-outline" onclick="window.sheetSyncDisconnect()">Ngắt kết nối</button></div>
+<div class="toolbar"><button class="btn btn-primary" onclick="window.sheetSyncConnect()">🔑 Đăng nhập Google</button><button class="btn btn-outline" onclick="window.sheetSyncPullTables()">📥 Tải từ Sheets</button><button class="btn btn-outline" onclick="window.sheetSyncPull()">📦 Phục hồi bản SYNC</button><button class="btn btn-success" onclick="window.sheetSyncPushTables()">📤 Đẩy lên Sheets</button><button class="btn btn-outline" onclick="window.sheetSyncPush()">📦 Lưu bản SYNC</button><button class="btn btn-outline" onclick="window.sheetSyncDisconnect()">Ngắt kết nối</button></div>
 <p id="sheetSyncStatus" role="status" style="font-size:12px;padding:10px;background:#eff6ff;border-radius:6px;white-space:pre-wrap">Chưa kết nối.</p>
 <p class="muted-note">An toàn dữ liệu: Nếu cả hai phía đã sửa, phần mềm dừng đồng bộ và yêu cầu thầy lựa chọn. Nên sao lưu JSON trước khi đồng bộ lần đầu. Google OAuth cần chạy trên website HTTPS đã khai báo trong Google Cloud.</p>
 <div class="modal-footer"><button class="btn btn-outline" onclick="window.closeModal('sheetSyncModal')">Đóng</button></div>
@@ -2300,6 +2300,64 @@ window.sheetSyncPullTables=async function(){
 };
 
 window.sheetSyncPull=()=>reconcile('pull');
+// Xuất đúng các cột của TheoDoi và Danh_Sach_Lop_Na_Sang, không xóa trang tính.
+window.sheetSyncPushTables=async function(){
+ if(busy)return status('Đang đồng bộ, vui lòng đợi.');
+ if(!token)return status('Hãy nhấn Đăng nhập Google trước.');
+ busy=true;
+ try{
+  const data=localData(),dt=document.getElementById('trackDate').value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt))throw Error('Chọn ngày hợp lệ trước khi xuất.');
+  if(!data.classes.length)throw Error('Chưa có danh sách lớp để xuất.');
+  const [track,listing]=await Promise.all([readTable('TheoDoi','A1:AZ150'),readTable('Danh_Sach_Lop_Na_Sang','A1:H250')]);
+  const header=track.find(r=>r.slice(3).some(c=>data.classes.some(x=>norm(x.name)===norm(c))));
+  if(!header)throw Error('Không tìm thấy dòng tên lớp trên TheoDoi.');
+  const rowIndex=track.indexOf(header)+1;
+  const clsCols=[];
+  for(let i=3;i<header.length;i++){
+   const c=data.classes.find(x=>norm(x.name)===norm(header[i]));
+   if(c)clsCols.push({index:i,cls:c});
+  }
+  if(!clsCols.length)throw Error('Tên lớp trong phần mềm không trùng với TheoDoi.');
+  const criteria=new Map(data.criteria.map(c=>[norm(c.name),c]));
+  const values=[];
+  const colName=i=>{let x=i+1,t='';while(x){x--;t=String.fromCharCode(65+x%26)+t;x=Math.floor(x/26);}return t;};
+  const day=data.days[dt]||{};
+  for(let ri=rowIndex;ri<track.length;ri++){
+   const label=norm(track[ri][1]);
+   const field=label==='sang'?'sang':label==='chieu'?'chieu':null;
+   const cr=criteria.get(label);
+   if(!field&&(!cr||cr.isAttendance))continue;
+   for(const {index,cls} of clsCols){
+    const record=day[cls.name];
+    const val=field?record?.[field]:record?.scores?.[cr.key];
+    const value=val===undefined||val===null?'':val;
+    if(value!==''&&!Number.isFinite(Number(value)))throw Error('Giá trị không hợp lệ: '+cls.name+' '+label);
+    values.push({range:"'TheoDoi'!"+colName(index)+(ri+1),values:[[value]]});
+   }
+  }
+  // Giữ nguyên cấu trúc hàng và thứ tự hiện có trong Danh_Sach_Lop_Na_Sang.
+  const classRows=[];
+  const used=new Set();
+  for(let ri=1;ri<listing.length;ri++){
+   const name=String(listing[ri][1]||'').trim();
+   const cls=data.classes.find(c=>norm(c.name)===norm(name));
+   if(!cls)continue;
+   used.add(norm(cls.name));
+   classRows.push({range:"'Danh_Sach_Lop_Na_Sang'!B"+(ri+1)+':E'+(ri+1),values:[[cls.name,cls.grade,cls.teacher,cls.size]]});
+  }
+  const missing=data.classes.filter(c=>!used.has(norm(c.name)));
+  if(missing.length)throw Error('Danh_Sach_Lop_Na_Sang thiếu lớp: '+missing.map(c=>c.name).join(', ')+'. Hãy bổ sung lớp trong Sheets trước khi xuất để tránh lệch thứ tự.');
+  if(!values.length)throw Error('Không có ô dữ liệu nào để cập nhật trong TheoDoi.');
+  const summary='Ngày xuất: '+dt+'\nTheoDoi: '+values.length+' ô (Sáng, Chiều, các tiêu chí nhập tay).\nDanh_Sach_Lop_Na_Sang: '+classRows.length+' lớp.\nKhông sửa các dòng công thức Trung bình, Chuyên cần, Tổng điểm.\nDữ liệu ô trống trong phần mềm sẽ làm trống ô tương ứng trên Sheets.\n\nXác nhận GHI ĐÈ các ô này trên Google Sheets?';
+  if(!confirm(summary))return status('Đã hủy xuất, Google Sheets không thay đổi.');
+  // Chỉ ghi các ô đã ánh xạ, giữ các sheet khác nguyên vẹn.
+  const all=[...values,...classRows];
+  await api(base()+'/values:batchUpdate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({valueInputOption:'RAW',data:all})});
+  status('✅ Đã đẩy '+values.length+' ô TheoDoi và '+classRows.length+' lớp lên Google Sheets cho ngày '+dt+'. Bản THI_DUA_SYNC không bị thay đổi.');
+ }catch(e){status('❌ Lỗi đẩy bảng: '+e.message);}finally{busy=false;}
+};
+
 window.sheetSyncPush=()=>reconcile('push');
 window.sheetSyncDisconnect=function(){token='';clearInterval(pollTimer);clearTimeout(pushTimer);status('Đã ngắt kết nối Google.');};
 window.sheetSyncLocalChange=function(){localDirty=true;if(!token||!config().auto)return;clearTimeout(pushTimer);pushTimer=setTimeout(()=>reconcile('auto'),5000);};
