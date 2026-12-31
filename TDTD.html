@@ -804,7 +804,7 @@
 
 <div class="modal-backdrop" id="sheetSyncModal"><div class="modal" style="max-width:640px;max-height:90vh;overflow:auto">
 <h3>☁ Đồng bộ hai chiều với Google Sheets</h3>
-<p class="muted-note">Lưu toàn bộ dữ liệu thi đua, chuyên cần, lớp học, tiêu chí và các ngày theo dõi vào một trang tính riêng <b>THI_DUA_SYNC</b>. Không thay đổi các trang tính khác.</p>
+<p class="muted-note">Lưu toàn bộ dữ liệu thi đua, chuyên cần, lớp học, tiêu chí và các ngày theo dõi vào một trang tính riêng <b>THI_DUA_SYNC</b>. Không thay đổi các trang tính khác. Không chỉnh sửa trực tiếp JSON ở ô B2.</p>
 <div class="form-group" style="margin:12px 0"><label>OAuth Client ID (Web application)</label><input id="syncClientId" placeholder="...apps.googleusercontent.com" autocomplete="off"></div>
 <div class="form-group" style="margin:12px 0"><label>Đường dẫn Google Sheets</label><input id="syncSheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off"></div>
 <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0"><label style="display:flex;align-items:center;gap:6px"><input id="syncAuto" type="checkbox"> Tự đồng bộ khi có thay đổi</label><label>Kiểm tra cập nhật mỗi <select id="syncInterval"><option value="30">30 giây</option><option value="60" selected>60 giây</option><option value="120">120 giây</option></select></label></div>
@@ -2089,6 +2089,27 @@
 
   window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
 
+  // Cầu nối phục hồi đồng bộ: giữ nguyên phiên Google, cập nhật bộ nhớ và toàn bộ giao diện.
+  window.__thiDuaSnapshot = () => JSON.parse(JSON.stringify(db));
+  window.__thiDuaApplyRemote = function(remote) {
+    if (!remote || !Array.isArray(remote.classes) || !Array.isArray(remote.criteria) ||
+        !remote.days || typeof remote.days !== 'object' || Array.isArray(remote.days)) {
+      throw new Error('Dữ liệu Google Sheets không đúng cấu trúc phần mềm.');
+    }
+    db = JSON.parse(JSON.stringify(remote));
+    const dates = Object.keys(db.days).sort();
+    const dateInput = document.getElementById('trackDate');
+    if (dateInput && dates.length && !db.days[dateInput.value]) dateInput.value = dates[dates.length - 1];
+    localStorage.setItem(STORE_KEY, JSON.stringify(db));
+    updateHeader();
+    window.renderClasses();
+    window.renderCriteria();
+    window.renderTrack();
+    window.renderCC();
+    window.renderRank();
+    const badge = document.getElementById('saveStatus');
+    if (badge) badge.textContent = '✓ Đã nhận dữ liệu từ Google Sheets';
+  };
   // INIT
   db = loadDB();
   document.getElementById('trackDate').value = SAMPLE_DATE;
@@ -2114,15 +2135,15 @@ const status=msg=>{if($('sheetSyncStatus'))$('sheetSyncStatus').textContent=msg;
 function config(){return {clientId:$('syncClientId').value.trim(),url:$('syncSheetUrl').value.trim(),auto:$('syncAuto').checked,interval:Number($('syncInterval').value)||60};}
 function saveConfig(){try{localStorage.setItem(SETTINGS,JSON.stringify(config()));}catch(e){}}
 function sheetId(){const m=config().url.match(/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);if(!m)throw Error('Liên kết Google Sheets không hợp lệ.');return m[1];}
-function localData(){const raw=localStorage.getItem(DATA_KEY);if(raw)return JSON.parse(raw);if(window.__thiDuaSnapshot)return window.__thiDuaSnapshot();throw Error('Chưa có dữ liệu đã lưu trên máy.');}
+function localData(){if(window.__thiDuaSnapshot)return window.__thiDuaSnapshot();const raw=localStorage.getItem(DATA_KEY);if(raw)return JSON.parse(raw);throw Error('Chưa có dữ liệu trên máy.');}
 function valid(x){return x&&Array.isArray(x.classes)&&Array.isArray(x.criteria)&&x.days&&typeof x.days==='object'&&!Array.isArray(x.days);}
-function fingerprint(obj){return JSON.stringify({...obj,lastSaved:null});}
+function fingerprint(obj){const v=JSON.parse(JSON.stringify(obj));delete v.lastSaved;return JSON.stringify(v);}
 function refreshApp(data){
- if(!valid(data))throw Error('Bản lưu không đúng cấu trúc phần mềm thi đua.');
- localStorage.setItem(DATA_KEY,JSON.stringify(data));
- // Ứng dụng giữ db trong closure: tải lại trang để nạp chính xác toàn bộ state và báo cáo.
- location.reload();
+ if(!valid(data))throw Error('Bản lưu Google Sheets không hợp lệ.');
+ if(typeof window.__thiDuaApplyRemote !== 'function')throw Error('Chưa khởi tạo bộ nạp dữ liệu thi đua.');
+ window.__thiDuaApplyRemote(data);
 }
+
 async function api(url,options={}){
  const response=await fetch(url,{...options,headers:{Authorization:'Bearer '+token,...(options.headers||{})}});
  const text=await response.text();let result={};try{result=text?JSON.parse(text):{};}catch(e){}
@@ -2145,7 +2166,8 @@ async function readRemote(){
 }
 async function writeRemote(data){
  const revision=new Date().toISOString()+'_'+Math.random().toString(36).slice(2,8);
- const rows=[['THI_DUA_NA_SANG_V1','Dữ liệu đồng bộ, không sửa trực tiếp'],[revision,JSON.stringify(data)],['Updated at',new Date().toISOString()]];
+ const payload=JSON.stringify(data);if(payload.length>48000)throw Error('Bản dữ liệu vượt giới hạn ô Sheets; cần chia nhỏ dữ liệu trước khi lưu.');
+ const rows=[['THI_DUA_NA_SANG_V1','Dữ liệu đồng bộ, không sửa trực tiếp'],[revision,payload],['Updated at',new Date().toISOString()]];
  await api(base()+'/values/'+encodeURIComponent("'"+TAB+"'!A1:B3")+'?valueInputOption=RAW',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({range:"'"+TAB+"'!A1:B3",majorDimension:'ROWS',values:rows})});
  baseRevision=revision;baseHash=fingerprint(data);localDirty=false;status('✅ Đã đồng bộ lên Google Sheets lúc '+new Date().toLocaleTimeString('vi-VN'));
 }
@@ -2168,7 +2190,7 @@ async function reconcile(action){
  if(action==='pull'){
   if(rh===lh){baseRevision=remote.revision;baseHash=lh;localDirty=false;return status('✅ Hai phía đã giống nhau.');}
   if(!confirm('Tải dữ liệu từ Google Sheets sẽ thay thế toàn bộ dữ liệu trên máy này. Tiếp tục?'))return;
-  baseRevision=remote.revision;baseHash=rh;localDirty=false;refreshApp(remote.data);return;
+  refreshApp(remote.data);baseRevision=remote.revision;baseHash=rh;localDirty=false;status('✅ Đã tải dữ liệu từ Google Sheets và cập nhật bảng thi đua.');return;
  }
  // Auto mode: never silently overwrite a conflicting or unknown initial dataset.
  if(baseRevision===''){
@@ -2177,7 +2199,7 @@ async function reconcile(action){
   return;
  }
  if(remoteChanged&&localChanged){status('⚠️ XUNG ĐỘT: Cả Google Sheets và máy đều thay đổi. Tạm dừng tự đồng bộ; chọn Tải hoặc Đẩy thủ công.');return;}
- if(remoteChanged){if(rh===lh){baseRevision=remote.revision;baseHash=lh;localDirty=false;return;}if(localDirty)return status('⚠️ Có thay đổi chưa đồng bộ trên máy. Tạm dừng để tránh ghi đè.');baseRevision=remote.revision;baseHash=rh;refreshApp(remote.data);return;}
+ if(remoteChanged){if(rh===lh){baseRevision=remote.revision;baseHash=lh;localDirty=false;return;}if(localDirty)return status('⚠️ Có thay đổi chưa đồng bộ trên máy. Tạm dừng để tránh ghi đè.');refreshApp(remote.data);baseRevision=remote.revision;baseHash=rh;localDirty=false;status('✅ Đã tự nhận cập nhật từ Google Sheets.');return;}
  if(localChanged){await writeRemote(local);return;}
  status('✅ Đã kiểm tra: dữ liệu đang đồng bộ ('+new Date().toLocaleTimeString('vi-VN')+').');
  }catch(e){status('❌ '+e.message);}finally{busy=false;}
