@@ -763,7 +763,7 @@
 <!-- HIDDEN PRINT AREA -->
 <div id="printArea"></div>
 <div class="modal-backdrop" id="examSyncModal"><div class="modal" style="width:min(680px,96vw)"><div class="modal-header"><strong>☁ Đồng bộ hai chiều dữ liệu kỳ thi</strong><button class="btn btn-sm" onclick="examSyncClose()">Đóng</button></div><div class="modal-body">
-<p style="font-size:12px">Đồng bộ danh sách học sinh, giáo viên, khai báo kỳ thi và điểm số qua trang <b>KY_THI_SYNC</b> trong Google Sheets. Không ghi đè các trang khác.</p>
+<p style="font-size:12px">Nút Tải/Đẩy đồng bộ trực tiếp hai trang <b>Danh_Sach_HS</b> và <b>Phan_Cong_Coi_Thi</b>. Tự đồng bộ định kỳ vẫn sử dụng KY_THI_SYNC.</p>
 <div class="form-group"><label>OAuth Client ID (Web application)</label><input id="examSyncClient" type="text" style="width:100%" placeholder="...apps.googleusercontent.com"></div>
 <div class="form-group" style="margin-top:10px"><label>Liên kết Google Sheets</label><input id="examSyncUrl" type="text" style="width:100%" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
 <div class="toolbar" style="margin-top:12px"><label><input type="checkbox" id="examSyncAuto"> Tự đồng bộ khi có thay đổi</label><label>Kiểm tra mỗi <select id="examSyncInterval"><option value="30">30 giây</option><option value="60" selected>60 giây</option><option value="120">120 giây</option></select></label></div>
@@ -3615,9 +3615,13 @@ async function studentTablePull(){
  if(h[0]!=='sbd'||h[1]!=='họ và tên'||h[2]!=='ngày sinh')throw Error('Tiêu đề A-C không đúng mẫu SBD, Họ và tên, Ngày sinh.');
  const students=rows.slice(1).filter(x=>x.some(v=>String(v||'').trim())).map(x=>({sbd:String(x[0]||'').trim(),name:String(x[1]||'').trim(),dob:String(x[2]||'').trim(),gender:String(x[3]||'').trim(),cls:String(x[4]||'').trim(),nsinh:String(x[5]||'').trim(),noio:String(x[6]||'').trim()}));
  if(!students.length)throw Error('Trang Danh_Sach_HS không có học sinh.');
- if(!confirm('Tải '+students.length+' học sinh từ Danh_Sach_HS? Danh sách học sinh hiện tại sẽ được thay thế.'))return;
- const data=snapshot();data.students=students;window.examSyncApply(data);dirty=true;
- status('✅ Đã tải '+students.length+' học sinh từ Danh_Sach_HS vào phần mềm.');
+ const tr=await api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H10000"));
+ const teacherRows=tr.values||[];
+ if(!teacherRows.length || String(teacherRows[0][0]||'').trim()!=='Họ và tên GV')throw Error('Không tìm thấy trang Phan_Cong_Coi_Thi với tiêu đề Họ và tên GV.');
+ const teachers=teacherRows.slice(1).filter(x=>String(x[0]||'').trim()).map(x=>({name:String(x[0]||'').trim(),dept:String(x[1]||'').trim(),subject:String(x[2]||'').trim(),exemptSessions:String(x[3]||'').trim(),role:String(x[4]||'').trim(),room:String(x[5]||'').trim(),session:String(x[6]||'').trim(),note:String(x[7]||'').trim()}));
+ if(!confirm('Tải '+students.length+' học sinh và '+teachers.length+' dòng phân công coi thi? Hai danh sách hiện tại sẽ được thay thế.'))return;
+ const data=snapshot();data.students=students;data.teachers=teachers;window.examSyncApply(data);dirty=true;
+ status('✅ Đã tải '+students.length+' học sinh và '+teachers.length+' dòng phân công coi thi.');
  }catch(e){status('❌ Tải Danh_Sach_HS: '+e.message);}finally{busy=false;}
 }
 async function studentTablePush(){
@@ -3626,13 +3630,19 @@ async function studentTablePush(){
  try{
  const students=snapshot().students;
  if(!students.length)throw Error('Danh sách phần mềm đang trống; không đẩy để tránh xóa dữ liệu Sheets.');
- if(!confirm('Ghi '+students.length+' học sinh vào Danh_Sach_HS? Dữ liệu cũ trong A:G sẽ bị thay thế.'))return;
+ const teachers=snapshot().teachers;
+ if(!teachers.length)throw Error('Phân công coi thi đang trống; không ghi đè trang Sheets.');
+ if(!confirm('Ghi '+students.length+' học sinh và '+teachers.length+' dòng phân công coi thi lên Sheets? Hai trang nguồn sẽ bị thay thế.'))return;
  const old=await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G10000"));
  const rows=[['SBD','Họ và tên','Ngày sinh','Giới tính','Lớp','Nơi sinh','Nơi ở'],...students.map(x=>[x.sbd||'',x.name||'',x.dob||'',x.gender||'',x.cls||'',x.nsinh||'',x.noio||''])];
  await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G"+Math.max(rows.length,(old.values||[]).length))+ '?valueInputOption=RAW',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({majorDimension:'ROWS',values:rows})});
  // Clear surplus old rows when the new list is shorter.
  if((old.values||[]).length>rows.length)await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A"+(rows.length+1)+':G'+old.values.length)+':clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
- status('✅ Đã đẩy '+students.length+' học sinh lên Danh_Sach_HS.');
+ const oldTeachers=await api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H10000"));
+ const trows=[['Họ và tên GV','Tổ / Bộ môn','Dạy môn','Buổi không','Nhiệm vụ','Phòng coi thi','Ngày / Ca thi','Ghi chú'],...teachers.map(t=>[t.name||'',t.dept||'',t.subject||'',t.exemptSessions||'',t.role||'',t.room||'',t.session||'',t.note||''])];
+ await api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H"+trows.length)+'?valueInputOption=RAW',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({majorDimension:'ROWS',values:trows})});
+ if((oldTeachers.values||[]).length>trows.length)await api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A"+(trows.length+1)+':H'+oldTeachers.values.length)+':clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+ status('✅ Đã đẩy '+students.length+' học sinh và '+teachers.length+' dòng phân công coi thi lên Sheets.');
  }catch(e){status('❌ Đẩy Danh_Sach_HS: '+e.message);}finally{busy=false;}
 }
 window.examSyncPull=studentTablePull;window.examSyncPush=studentTablePush;window.examSyncLogout=()=>{token='';clearInterval(timer);clearTimeout(debounce);status('Đã ngắt kết nối.');};window.examSyncChanged=()=>{dirty=true;if(token&&config().auto){clearTimeout(debounce);debounce=setTimeout(()=>sync('auto'),5000);}};
