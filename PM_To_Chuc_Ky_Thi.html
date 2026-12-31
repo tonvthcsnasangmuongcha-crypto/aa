@@ -3604,7 +3604,38 @@ if(rc&&lc)return status('⚠️ XUNG ĐỘT: hai phía cùng thay đổi. Tạm 
 function schedule(){clearInterval(timer);if(token&&config().auto)timer=setInterval(()=>{if(!document.hidden)sync('auto');},config().period*1000);}
 window.examSyncOpen=()=>{$('examSyncModal').classList.add('show');};window.examSyncClose=()=>{$('examSyncModal').classList.remove('show');};
 window.examSyncLogin=()=>{const c=config();savePrefs();if(location.protocol!=='https:'&&location.hostname!=='localhost')return status('OAuth cần website HTTPS đã khai báo trong Google Cloud.');if(!c.client.endsWith('.apps.googleusercontent.com'))return status('Nhập OAuth Client ID hợp lệ.');try{sheetId();}catch(e){return status(e.message);}if(!window.google?.accounts?.oauth2)return status('Chưa tải Google Identity Services.');google.accounts.oauth2.initTokenClient({client_id:c.client,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error)return status('OAuth: '+r.error);token=r.access_token;schedule();sync('auto');}}).requestAccessToken({prompt:'consent'});};
-window.examSyncPull=()=>sync('pull');window.examSyncPush=()=>sync('push');window.examSyncLogout=()=>{token='';clearInterval(timer);clearTimeout(debounce);status('Đã ngắt kết nối.');};window.examSyncChanged=()=>{dirty=true;if(token&&config().auto){clearTimeout(debounce);debounce=setTimeout(()=>sync('auto'),5000);}};
+async function studentTablePull(){
+ if(!token)return status('❌ Cần đăng nhập Google trước.');
+ if(busy)return;busy=true;
+ try{
+ const r=await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G10000"));
+ const rows=r.values||[];
+ if(!rows.length)throw Error('Không tìm thấy dữ liệu trong Danh_Sach_HS.');
+ const h=rows[0].map(x=>String(x).trim().toLowerCase());
+ if(h[0]!=='sbd'||h[1]!=='họ và tên'||h[2]!=='ngày sinh')throw Error('Tiêu đề A-C không đúng mẫu SBD, Họ và tên, Ngày sinh.');
+ const students=rows.slice(1).filter(x=>x.some(v=>String(v||'').trim())).map(x=>({sbd:String(x[0]||'').trim(),name:String(x[1]||'').trim(),dob:String(x[2]||'').trim(),gender:String(x[3]||'').trim(),cls:String(x[4]||'').trim(),nsinh:String(x[5]||'').trim(),noio:String(x[6]||'').trim()}));
+ if(!students.length)throw Error('Trang Danh_Sach_HS không có học sinh.');
+ if(!confirm('Tải '+students.length+' học sinh từ Danh_Sach_HS? Danh sách học sinh hiện tại sẽ được thay thế.'))return;
+ const data=snapshot();data.students=students;window.examSyncApply(data);dirty=true;
+ status('✅ Đã tải '+students.length+' học sinh từ Danh_Sach_HS vào phần mềm.');
+ }catch(e){status('❌ Tải Danh_Sach_HS: '+e.message);}finally{busy=false;}
+}
+async function studentTablePush(){
+ if(!token)return status('❌ Cần đăng nhập Google trước.');
+ if(busy)return;busy=true;
+ try{
+ const students=snapshot().students;
+ if(!students.length)throw Error('Danh sách phần mềm đang trống; không đẩy để tránh xóa dữ liệu Sheets.');
+ if(!confirm('Ghi '+students.length+' học sinh vào Danh_Sach_HS? Dữ liệu cũ trong A:G sẽ bị thay thế.'))return;
+ const old=await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G10000"));
+ const rows=[['SBD','Họ và tên','Ngày sinh','Giới tính','Lớp','Nơi sinh','Nơi ở'],...students.map(x=>[x.sbd||'',x.name||'',x.dob||'',x.gender||'',x.cls||'',x.nsinh||'',x.noio||''])];
+ await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G"+Math.max(rows.length,(old.values||[]).length))+ '?valueInputOption=RAW',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({majorDimension:'ROWS',values:rows})});
+ // Clear surplus old rows when the new list is shorter.
+ if((old.values||[]).length>rows.length)await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A"+(rows.length+1)+':G'+old.values.length)+':clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+ status('✅ Đã đẩy '+students.length+' học sinh lên Danh_Sach_HS.');
+ }catch(e){status('❌ Đẩy Danh_Sach_HS: '+e.message);}finally{busy=false;}
+}
+window.examSyncPull=studentTablePull;window.examSyncPush=studentTablePush;window.examSyncLogout=()=>{token='';clearInterval(timer);clearTimeout(debounce);status('Đã ngắt kết nối.');};window.examSyncChanged=()=>{dirty=true;if(token&&config().auto){clearTimeout(debounce);debounce=setTimeout(()=>sync('auto'),5000);}};
 try{const c=JSON.parse(localStorage.getItem(PREF)||'{}');$('examSyncClient').value=c.client||'';$('examSyncUrl').value=c.url||'';$('examSyncAuto').checked=!!c.auto;$('examSyncInterval').value=String(c.period||60);}catch(e){}
 ['examSyncClient','examSyncUrl','examSyncAuto','examSyncInterval'].forEach(id=>$(id).addEventListener('change',()=>{savePrefs();schedule();}));
 })();
