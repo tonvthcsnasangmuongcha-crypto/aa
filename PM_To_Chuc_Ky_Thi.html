@@ -763,7 +763,7 @@
 <!-- HIDDEN PRINT AREA -->
 <div id="printArea"></div>
 <div class="modal-backdrop" id="examSyncModal"><div class="modal" style="width:min(680px,96vw)"><div class="modal-header"><strong>☁ Đồng bộ hai chiều dữ liệu kỳ thi</strong><button class="btn btn-sm" onclick="examSyncClose()">Đóng</button></div><div class="modal-body">
-<p style="font-size:12px">Nút <b>Tải từ Sheets</b> chỉ tải <b>Phan_Cong_Coi_Thi</b>, không thay đổi học sinh. Nút <b>Đẩy lên Sheets</b> ghi cả hai trang Danh_Sach_HS và Phan_Cong_Coi_Thi. Tự đồng bộ định kỳ dùng KY_THI_SYNC.</p>
+<p style="font-size:12px">Nút <b>Tải từ Sheets</b> đọc <b>Danh_Sach_HS</b> vào Tab 1 và <b>Phan_Cong_Coi_Thi</b> vào Tab 4. Nút <b>Đẩy lên Sheets</b> ghi cả hai trang Danh_Sach_HS và Phan_Cong_Coi_Thi. Tự đồng bộ định kỳ dùng KY_THI_SYNC.</p>
 <div class="form-group"><label>OAuth Client ID (Web application)</label><input id="examSyncClient" type="text" style="width:100%" placeholder="...apps.googleusercontent.com"></div>
 <div class="form-group" style="margin-top:10px"><label>Liên kết Google Sheets</label><input id="examSyncUrl" type="text" style="width:100%" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
 <div class="toolbar" style="margin-top:12px"><label><input type="checkbox" id="examSyncAuto"> Tự đồng bộ khi có thay đổi</label><label>Kiểm tra mỗi <select id="examSyncInterval"><option value="30">30 giây</option><option value="60" selected>60 giây</option><option value="120">120 giây</option></select></label></div>
@@ -900,7 +900,7 @@ function renderStudents() {
       <td style="text-align:center">${i + 1}</td>
       <td><input type="text" value="${esc(s.sbd)}" onchange="updateStudent(${s._idx},'sbd',this.value)"></td>
       <td><input type="text" value="${esc(s.name)}" onchange="updateStudent(${s._idx},'name',this.value)"></td>
-      <td><input type="text" value="${esc(s.dob)}" onchange="updateStudent(${s._idx},'dob',this.value)"></td>
+      <td><input type="text" value="${esc(formatDOBVN(s.dob))}" onchange="updateStudent(${s._idx},'dob',this.value)"></td>
       <td>
         <select onchange="updateStudent(${s._idx},'gender',this.value)">
           <option value="Nam" ${s.gender==='Nam'?'selected':''}>Nam</option>
@@ -963,7 +963,7 @@ function esc(v) { return String(v ?? '').replace(/"/g, '&quot;').replace(/</g, '
 
 function updateStudent(idx, field, val) {
   if (state.students[idx]) {
-    state.students[idx][field] = val.trim();
+    state.students[idx][field] = field === 'dob' ? formatDOBVN(val) : val.trim();
     saveState();
   }
 }
@@ -1106,7 +1106,7 @@ function buildTab1HTML() {
       <td style="text-align:center">${i+1}</td>
       <td style="text-align:center">${esc(s.sbd)}</td>
       <td>${esc(s.name)}</td>
-      <td style="text-align:center">${esc(s.dob)}</td>
+      <td style="text-align:center">${esc(formatDOBVN(s.dob))}</td>
       <td style="text-align:center">${esc(s.gender)}</td>
       <td style="text-align:center">${esc(s.cls)}</td>
       <td>${esc(s.nsinh)}</td>
@@ -1337,6 +1337,24 @@ function renderTab3Summary() {
     </div>`;
 }
 
+// Chuan hoa ngay sinh trong cac bieu mau Tab 3 (khong thay doi du lieu goc).
+function formatDOBVN(value) {
+  const v=String(value??'').trim();
+  if(!v)return '';
+  const pad=n=>String(n).padStart(2,'0');
+  let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+  if(m){const y=+m[1],mo=+m[2],d=+m[3];if(validDOB(y,mo,d))return `${pad(d)}/${pad(mo)}/${y}`;}
+  m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if(m){let a=+m[1],b=+m[2],y=+m[3];
+    // Du lieu ngay sinh nhap tu Excel/Sheets hien tai la MM/DD/YYYY.
+    // Neu thanh phan dau > 12 thi nhan la DD/MM/YYYY.
+    let d=a,mo=b;if(b>12){mo=a;d=b;}
+    if(validDOB(y,mo,d))return `${pad(d)}/${pad(mo)}/${y}`;
+  }
+  return v;
+}
+function validDOB(y,m,d){return y>=1900&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=new Date(y,m,0).getDate();}
+
 function buildTab3HTML() {
   const cfg = getActiveConfig();
   const type = document.getElementById('reportType').value;
@@ -1367,7 +1385,7 @@ function buildTab3HTML() {
           ${subjs.map(() => `<td style="border:1px solid #000;padding:2px;">&nbsp;</td>`).join('')}
           <td style="border:1px solid #000;padding:2px 5px;white-space:nowrap;">${esc(s.name)}</td>
           <td style="border:1px solid #000;text-align:center;padding:2px 3px;">${esc(s.cls)}</td>
-          <td style="border:1px solid #000;text-align:center;padding:2px 4px;white-space:nowrap;">${esc(s.dob)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:2px 4px;white-space:nowrap;">${esc(formatDOBVN(s.dob))}</td>
           <td style="border:1px solid #000;padding:2px 4px;">${esc(s.nsinh)}</td>
           <td style="border:1px solid #000;padding:2px 4px;">${esc(s.noio)}</td>
           ${subjs.map(() => `<td style="border:1px solid #000;padding:2px;">&nbsp;</td>`).join('')}
@@ -1425,7 +1443,7 @@ function buildTab3HTML() {
           <td style="border:1px solid #000;text-align:center;padding:3px 4px;">${i+1}</td>
           <td style="border:1px solid #000;text-align:center;padding:3px 6px;white-space:nowrap;">${esc(s.sbd)}</td>
           <td style="border:1px solid #000;padding:3px 6px;">${esc(s.name)}</td>
-          <td style="border:1px solid #000;text-align:center;padding:3px 5px;white-space:nowrap;">${esc(s.dob)}</td>
+          <td style="border:1px solid #000;text-align:center;padding:3px 5px;white-space:nowrap;">${esc(formatDOBVN(s.dob))}</td>
           <td style="border:1px solid #000;text-align:center;padding:3px 4px;">${esc(s.gender)}</td>
           <td style="border:1px solid #000;text-align:center;padding:3px 4px;">${esc(s.cls)}</td>
           ${hasFull ? `<td style="border:1px solid #000;padding:3px 5px;">${esc(s.nsinh)}</td><td style="border:1px solid #000;padding:3px 5px;">${esc(s.noio)}</td>` : ''}
@@ -1601,7 +1619,7 @@ function exportTab3Excel() {
         const hdr2 = ['', '', ...subjs, '', '', '', '', '', ...subjs];
         aoa.push(hdr1, hdr2);
         g.students.forEach((s, i) => {
-          aoa.push([i + 1, s.sbd, ...subjs.map(() => ''), s.name, s.cls, s.dob, s.nsinh, s.noio, ...subjs.map(() => '')]);
+          aoa.push([i + 1, s.sbd, ...subjs.map(() => ''), s.name, s.cls, formatDOBVN(s.dob), s.nsinh, s.noio, ...subjs.map(() => '')]);
         });
         aoa.push([]);
         aoa.push(['', '', `Ngày ${cfg.examDate}`, '', '', '', '', `Ngày ${cfg.markDate}`]);
@@ -1620,7 +1638,7 @@ function exportTab3Excel() {
         hdr.push('Ghi chú');
         aoa.push(hdr);
         g.students.forEach((s, i) => {
-          const row = [i + 1, s.sbd, s.name, s.dob, s.gender, s.cls];
+          const row = [i + 1, s.sbd, s.name, formatDOBVN(s.dob), s.gender, s.cls];
           if (hasFull) row.push(s.nsinh, s.noio);
           row.push('');
           aoa.push(row);
@@ -3622,18 +3640,25 @@ function schedule(){clearInterval(timer);if(token&&config().auto)timer=setInterv
 window.examSyncOpen=()=>{$('examSyncModal').classList.add('show');};window.examSyncClose=()=>{$('examSyncModal').classList.remove('show');};
 window.examSyncLogin=()=>{const c=config();savePrefs();if(location.protocol!=='https:'&&location.hostname!=='localhost')return status('OAuth cần website HTTPS đã khai báo trong Google Cloud.');if(!c.client.endsWith('.apps.googleusercontent.com'))return status('Nhập OAuth Client ID hợp lệ.');try{sheetId();}catch(e){return status(e.message);}if(!window.google?.accounts?.oauth2)return status('Chưa tải Google Identity Services.');google.accounts.oauth2.initTokenClient({client_id:c.client,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error)return status('OAuth: '+r.error);token=r.access_token;schedule();sync('auto');}}).requestAccessToken({prompt:'consent'});};
 async function studentTablePull(){
- if(!token)return status('❌ Cần đăng nhập Google trước.');
+ if(!token)return status('Cần đăng nhập Google trước.');
  if(busy)return;busy=true;
  try{
- const tr=await api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H10000"));
- const rows=tr.values||[];
- if(!rows.length||String(rows[0][0]||'').trim()!=='Họ và tên GV')throw Error('Trang Phan_Cong_Coi_Thi thiếu tiêu đề Họ và tên GV.');
- const teachers=rows.slice(1).filter(x=>String(x[0]||'').trim()).map(x=>({name:String(x[0]||'').trim(),dept:String(x[1]||'').trim(),subject:String(x[2]||'').trim(),exemptSessions:String(x[3]||'').trim(),role:String(x[4]||'').trim(),room:String(x[5]||'').trim(),session:String(x[6]||'').trim(),note:String(x[7]||'').trim()}));
- if(!teachers.length)throw Error('Không có giáo viên để tải.');
- if(!confirm('Tải '+teachers.length+' dòng từ Phan_Cong_Coi_Thi? Chỉ thay thế danh sách phân công coi thi, giữ nguyên học sinh.'))return;
- const data=snapshot();data.teachers=teachers;window.examSyncApply(data);dirty=true;
- status('✅ Đã tải '+teachers.length+' dòng phân công coi thi. Danh sách học sinh được giữ nguyên.');
- }catch(e){status('❌ Tải phân công coi thi: '+e.message);}finally{busy=false;}
+  const [sr,tr]=await Promise.all([
+   api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G10000")),
+   api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H10000"))
+  ]);
+  const ss=sr.values||[],ts=tr.values||[];
+  if(String(ss[0]?.[0]||'').trim()!=='SBD')throw Error('Danh_Sach_HS thiếu cột SBD.');
+  if(String(ts[0]?.[0]||'').trim()!=='Họ và tên GV')throw Error('Phan_Cong_Coi_Thi thiếu cột Họ và tên GV.');
+  const v=x=>String(x??'').trim();
+  const students=ss.slice(1).filter(x=>v(x[0])||v(x[1])).map(x=>({sbd:v(x[0]),name:v(x[1]),dob:formatDOBVN(v(x[2])),gender:v(x[3])||'Nam',cls:v(x[4]),nsinh:v(x[5]),noio:v(x[6])}));
+  const teachers=ts.slice(1).filter(x=>v(x[0])).map(x=>({name:v(x[0]),dept:v(x[1]),subject:v(x[2]),exemptSessions:v(x[3]),role:v(x[4])||'Giám thị 1',room:v(x[5]),session:v(x[6]),note:v(x[7])}));
+  if(!students.length||!teachers.length)throw Error('Một trong hai trang đang trống, đã dừng để bảo vệ dữ liệu.');
+  if(!confirm('Thay danh sách trên máy bằng '+students.length+' học sinh và '+teachers.length+' dòng phân công từ Sheets?'))return;
+  const data=snapshot();data.students=students;data.teachers=teachers;
+  window.examSyncApply(data);dirty=true;
+  status('Đã tải '+students.length+' học sinh và '+teachers.length+' dòng phân công; ngày sinh dd/mm/yyyy.');
+ }catch(e){status('Lỗi tải từ Sheets: '+e.message);}finally{busy=false;}
 }
 async function studentTablePush(){
  if(!token)return status('❌ Cần đăng nhập Google trước.');
@@ -3645,7 +3670,7 @@ async function studentTablePush(){
  if(!teachers.length)throw Error('Phân công coi thi đang trống; không ghi đè trang Sheets.');
  if(!confirm('Ghi '+students.length+' học sinh và '+teachers.length+' dòng phân công coi thi lên Sheets? Hai trang nguồn sẽ bị thay thế.'))return;
  const old=await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G10000"));
- const rows=[['SBD','Họ và tên','Ngày sinh','Giới tính','Lớp','Nơi sinh','Nơi ở'],...students.map(x=>[x.sbd||'',x.name||'',x.dob||'',x.gender||'',x.cls||'',x.nsinh||'',x.noio||''])];
+ const rows=[['SBD','Họ và tên','Ngày sinh','Giới tính','Lớp','Nơi sinh','Nơi ở'],...students.map(x=>[x.sbd||'',x.name||'',formatDOBVN(x.dob)||'',x.gender||'',x.cls||'',x.nsinh||'',x.noio||''])];
  await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G"+Math.max(rows.length,(old.values||[]).length))+ '?valueInputOption=RAW',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({majorDimension:'ROWS',values:rows})});
  // Clear surplus old rows when the new list is shorter.
  if((old.values||[]).length>rows.length)await api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A"+(rows.length+1)+':G'+old.values.length)+':clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
