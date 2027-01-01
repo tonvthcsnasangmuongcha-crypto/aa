@@ -1505,6 +1505,7 @@ td.sc-cell.sc-conflict-middle {
     // ==================== TAB 1: TKB LOGIC ====================
     function getCurrentSchedule() {
       const cls = state.tkb.currentClass;
+      if (!cls) return {};
       if (!state.tkb.classes[cls]) state.tkb.classes[cls] = {};
       return state.tkb.classes[cls];
     }
@@ -2901,6 +2902,24 @@ td.sc-cell.sc-conflict-middle {
     }
 
     // TẢI FILE MẪU TKB TOÀN TRƯỜNG (TKB SA -> Sáng, TKB CH -> Chiều)
+
+    function replaceClassColumns(names) {
+      const unique = [...new Set(names.map(x => String(x || '').trim()).filter(Boolean))];
+      if (!unique.length) throw Error('Không tìm thấy tên lớp trong hàng tiêu đề Excel.');
+      const old = state.tkb.classes || {};
+      state.classesList = unique;
+      state.tkb.classes = Object.fromEntries(unique.map(c => [c, old[c] || {}]));
+      state.tkb.currentClass = unique.includes(state.tkb.currentClass) ? state.tkb.currentClass : unique[0];
+      for (const key of ['tietChuan', 'pccm']) {
+        (state[key] || []).forEach(row => {
+          const oldValues = row.values || {};
+          row.values = Object.fromEntries(unique.map(c => [c, oldValues[c] ?? '']));
+        });
+      }
+      renderClassSelect(); renderTeacherSelect(); renderTable();
+      renderMatrix('tietchuan'); renderMatrix('pccm');
+    }
+
     function importSchoolTemplateExcel(input) {
       const file = input && input.files ? input.files[0] : null;
       if (!file) return;
@@ -2914,6 +2933,17 @@ td.sc-cell.sc-conflict-middle {
           if (!state.tkb) state.tkb = {};
           if (!state.tkb.classes) state.tkb.classes = {};
 
+          const importedClasses = [];
+          for (const sheetName of ['TKB SA', 'TKB CH']) {
+            const ws = wb.Sheets[sheetName];
+            if (!ws) continue;
+            const rows = XLSX.utils.sheet_to_json(ws, {header: 1, defval: ''});
+            if (rows.length) rows[0].slice(2).forEach(v => { const c=String(v||'').trim(); if(c && !importedClasses.includes(c)) importedClasses.push(c); });
+          }
+          if (!importedClasses.length) throw Error('Không có cột lớp trong TKB SA/TKB CH');
+          if (!confirm('Thay danh sách lớp hiện tại bằng '+importedClasses.length+' lớp từ Excel? Các lớp không có trong file sẽ bị xóa.')) return;
+          pushUndo();
+          replaceClassColumns(importedClasses);
           const applySheet = (sheetName, sessionKey) => {
             const ws = wb.Sheets[sheetName];
             if (!ws) return false;
@@ -2976,7 +3006,7 @@ td.sc-cell.sc-conflict-middle {
           if (typeof showToast === 'function') {
             showToast('Đã cập nhật TKB từ file mẫu (' + [hasSa ? 'TKB SA' : '', hasCh ? 'TKB CH' : ''].filter(Boolean).join(', ') + ')!');
           }
-          closeTkbExportModal();
+          renderClassSelect(); renderTable(); renderMatrix('tietchuan'); renderMatrix('pccm');
         } catch (err) {
           console.error(err);
           alert('Lỗi đọc file Excel: ' + err.message);
@@ -4097,14 +4127,19 @@ td.sc-cell.sc-conflict-middle {
           const wb = XLSX.read(e.target.result, { type: 'array' });
           const ws = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-          const classes = state.classesList;
+          const header = (rows[0] || []).map(x => String(x || '').trim());
+          const classes = header.slice(2).filter(Boolean);
+          if (!classes.length) throw Error('Thiếu tên lớp trong hàng tiêu đề');
+          if (!confirm('Thay danh sách lớp bằng '+classes.length+' lớp trong Excel?')) return;
+          pushUndo();
+          replaceClassColumns(classes);
           const out = [];
           for (let i = 1; i < rows.length; i++) {
             const r = rows[i];
             if (!r || !r[1]) continue;
             const values = {};
             classes.forEach((cls, ci) => {
-              const raw = r[2 + ci];
+              const raw = r[header.indexOf(cls)];
               if (type === 'tietchuan') {
                 values[cls] = (raw === undefined || raw === null || raw === '') ? '' : (isNaN(Number(raw)) ? '' : Number(raw));
               } else {
@@ -4207,9 +4242,7 @@ td.sc-cell.sc-conflict-middle {
         }
         const cls = state.tkb.currentClass;
         const allCls = Object.keys(state.tkb.classes);
-        if (allCls.length <= 1) {
-          return showToast('Không thể xóa lớp cuối cùng!');
-        }
+
         openConfirm(
           `Xóa lớp ${cls}`,
           `Bạn có chắc chắn muốn xóa lớp "${cls}"? Dữ liệu lớp này sẽ bị xóa khỏi Thời Khóa Biểu, Tiết Chuẩn và PCCM.`,
