@@ -763,7 +763,7 @@
 <!-- HIDDEN PRINT AREA -->
 <div id="printArea"></div>
 <div class="modal-backdrop" id="examSyncModal"><div class="modal" style="width:min(680px,96vw)"><div class="modal-header"><strong>☁ Đồng bộ hai chiều dữ liệu kỳ thi</strong><button class="btn btn-sm" onclick="examSyncClose()">Đóng</button></div><div class="modal-body">
-<p style="font-size:12px">Nút <b>Tải từ Sheets</b> chỉ tải <b>Phan_Cong_Coi_Thi</b>, không thay đổi học sinh. Nút <b>Đẩy lên Sheets</b> ghi cả hai trang Danh_Sach_HS và Phan_Cong_Coi_Thi. Tự đồng bộ định kỳ dùng KY_THI_SYNC.</p>
+<p style="font-size:12px">Nút <b>Tải từ Sheets</b> đọc <b>Danh_Sach_HS</b> vào Danh sách HS và <b>Phan_Cong_Coi_Thi</b> vào Phân công coi thi. Nút <b>Đẩy lên Sheets</b> ghi cả hai trang Danh_Sach_HS và Phan_Cong_Coi_Thi. Tự đồng bộ định kỳ dùng KY_THI_SYNC (bản sao lưu tổng hợp riêng).</p>
 <div class="form-group"><label>OAuth Client ID (Web application)</label><input id="examSyncClient" type="text" style="width:100%" placeholder="...apps.googleusercontent.com"></div>
 <div class="form-group" style="margin-top:10px"><label>Liên kết Google Sheets</label><input id="examSyncUrl" type="text" style="width:100%" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
 <div class="toolbar" style="margin-top:12px"><label><input type="checkbox" id="examSyncAuto"> Tự đồng bộ khi có thay đổi</label><label>Kiểm tra mỗi <select id="examSyncInterval"><option value="30">30 giây</option><option value="60" selected>60 giây</option><option value="120">120 giây</option></select></label></div>
@@ -3604,20 +3604,27 @@ if(rc&&lc)return status('⚠️ XUNG ĐỘT: hai phía cùng thay đổi. Tạm 
 function schedule(){clearInterval(timer);if(token&&config().auto)timer=setInterval(()=>{if(!document.hidden)sync('auto');},config().period*1000);}
 window.examSyncOpen=()=>{$('examSyncModal').classList.add('show');};window.examSyncClose=()=>{$('examSyncModal').classList.remove('show');};
 window.examSyncLogin=()=>{const c=config();savePrefs();if(location.protocol!=='https:'&&location.hostname!=='localhost')return status('OAuth cần website HTTPS đã khai báo trong Google Cloud.');if(!c.client.endsWith('.apps.googleusercontent.com'))return status('Nhập OAuth Client ID hợp lệ.');try{sheetId();}catch(e){return status(e.message);}if(!window.google?.accounts?.oauth2)return status('Chưa tải Google Identity Services.');google.accounts.oauth2.initTokenClient({client_id:c.client,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error)return status('OAuth: '+r.error);token=r.access_token;schedule();sync('auto');}}).requestAccessToken({prompt:'consent'});};
-async function studentTablePull(){
- if(!token)return status('❌ Cần đăng nhập Google trước.');
- if(busy)return;busy=true;
- try{
- const tr=await api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H10000"));
- const rows=tr.values||[];
- if(!rows.length||String(rows[0][0]||'').trim()!=='Họ và tên GV')throw Error('Trang Phan_Cong_Coi_Thi thiếu tiêu đề Họ và tên GV.');
- const teachers=rows.slice(1).filter(x=>String(x[0]||'').trim()).map(x=>({name:String(x[0]||'').trim(),dept:String(x[1]||'').trim(),subject:String(x[2]||'').trim(),exemptSessions:String(x[3]||'').trim(),role:String(x[4]||'').trim(),room:String(x[5]||'').trim(),session:String(x[6]||'').trim(),note:String(x[7]||'').trim()}));
- if(!teachers.length)throw Error('Không có giáo viên để tải.');
- if(!confirm('Tải '+teachers.length+' dòng từ Phan_Cong_Coi_Thi? Chỉ thay thế danh sách phân công coi thi, giữ nguyên học sinh.'))return;
- const data=snapshot();data.teachers=teachers;window.examSyncApply(data);dirty=true;
- status('✅ Đã tải '+teachers.length+' dòng phân công coi thi. Danh sách học sinh được giữ nguyên.');
- }catch(e){status('❌ Tải phân công coi thi: '+e.message);}finally{busy=false;}
-}
+  async function studentTablePull(){
+   if(!token)return status('❌ Cần đăng nhập Google trước.');
+   if(busy)return;busy=true;
+   try{
+    const [sr,tr]=await Promise.all([
+     api(root()+'/values/'+encodeURIComponent("'Danh_Sach_HS'!A1:G10000")),
+     api(root()+'/values/'+encodeURIComponent("'Phan_Cong_Coi_Thi'!A1:H10000"))
+    ]);
+    const ss=sr.values||[],ts=tr.values||[];
+    if(String(ss[0]?.[0]||'').trim()!=='SBD'||String(ss[0]?.[1]||'').trim()!=='Họ và tên')throw Error('Trang Danh_Sach_HS phải có cột A: SBD, B: Họ và tên.');
+    if(String(ts[0]?.[0]||'').trim()!=='Họ và tên GV')throw Error('Trang Phan_Cong_Coi_Thi phải có cột A: Họ và tên GV.');
+    const v=x=>String(x??'').trim();
+    const students=ss.slice(1).filter(x=>v(x[0])||v(x[1])).map(x=>({sbd:v(x[0]),name:v(x[1]),dob:v(x[2]),gender:v(x[3])||'Nam',cls:v(x[4]),nsinh:v(x[5]),noio:v(x[6])}));
+    const teachers=ts.slice(1).filter(x=>v(x[0])).map(x=>({name:v(x[0]),dept:v(x[1]),subject:v(x[2]),exemptSessions:v(x[3]),role:v(x[4])||'Giám thị 1',room:v(x[5]),session:v(x[6]),note:v(x[7])}));
+    if(!students.length||!teachers.length)throw Error('Một trong hai trang đang trống. Không tải để tránh mất dữ liệu.');
+    if(!confirm('Tải '+students.length+' học sinh từ Danh_Sach_HS vào mục 1 và '+teachers.length+' dòng từ Phan_Cong_Coi_Thi vào mục 4? Dữ liệu hai danh sách trên máy sẽ được thay thế.'))return;
+    const data=snapshot();data.students=students;data.teachers=teachers;
+    window.examSyncApply(data);dirty=true;
+    status('✅ Đã tải '+students.length+' học sinh vào Danh sách HS và '+teachers.length+' dòng vào Phân công coi thi.');
+   }catch(e){status('❌ Tải từ Sheets: '+e.message);}finally{busy=false;}
+  }
 async function studentTablePush(){
  if(!token)return status('❌ Cần đăng nhập Google trước.');
  if(busy)return;busy=true;
