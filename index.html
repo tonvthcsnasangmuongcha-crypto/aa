@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phần mềm Quản lý &amp; Xếp Thời Khóa Biểu Sáng - Chiều (16 Lớp - Dữ Liệu Trống)</title>
+  <title>Phần mềm Quản lý &amp; Xếp Thời Khóa Biểu Sáng - Chiều (Tự tạo lớp theo Excel)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -999,14 +999,14 @@ td.sc-cell.sc-conflict-middle {
             <div class="text-slate-600">Xuất dữ liệu theo đúng mẫu gốc gồm 2 sheet: <b>TKB SA</b> (buổi sáng) và <b>TKB CH</b> (buổi chiều), định dạng <code>Môn-GV</code>.</div>
           </div>
         </label>
-        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-amber-200 bg-amber-50/40 hover:bg-amber-50 cursor-pointer transition">
+        <div class="flex items-start gap-2.5 p-2.5 rounded-lg border border-amber-200 bg-amber-50/40 hover:bg-amber-50 cursor-pointer transition">
           <input type="radio" name="tkbExportOption" value="template_import" class="mt-0.5 accent-amber-600" />
           <div class="flex-1">
             <div class="font-bold text-amber-800">9. Tải Excel mẫu TKB toàn trường (thay thế TKB Sáng &amp; Chiều)</div>
             <div class="text-slate-600 mb-1.5">Đọc dữ liệu từ sheet <b>TKB SA</b> để thay thế TKB buổi sáng và <b>TKB CH</b> để thay thế TKB buổi chiều.</div>
-            <input type="file" id="importTemplateTkbInput" accept=".xlsx,.xls" class="w-full text-xs text-slate-700 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200" onclick="this.closest('label').querySelector('input[type=radio]').checked = true;" onchange="importSchoolTemplateExcel(this)" />
+            <input type="file" id="importTemplateTkbInput" accept=".xlsx,.xls" class="w-full text-xs text-slate-700 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200" onclick="document.querySelector('input[name=tkbExportOption][value=template_import]').checked = true;" onchange="importSchoolTemplateExcel(this)" />
           </div>
-        </label>
+        </div>
       </div>
       <div class="flex flex-wrap justify-end gap-2 mt-3 pt-3 border-t border-slate-100 flex-shrink-0">
         <button type="button" onclick="closeTkbExportModal()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Đóng</button>
@@ -1181,9 +1181,9 @@ td.sc-cell.sc-conflict-middle {
     // =========================================================================
     // DỮ LIỆU ĐÃ NHÚNG TRỰC TIẾP TỪ FILE TKB_Data.xlsx (16 LỚP, DSGV, TIET CHUAN, PCCM)
     // =========================================================================
-    const EMBEDDED_DATA = {"classesList": ["6N1", "6N2", "6N3", "6N4", "7N1", "7N2", "7N3", "7N4", "8N1", "8N2", "8N3", "8N4", "9N1", "9N2", "9N3", "9N4"], "tkb": {"currentClass": "6N1", "classes": {"6N1": {}, "6N2": {}, "6N3": {}, "6N4": {}, "7N1": {}, "7N2": {}, "7N3": {}, "7N4": {}, "8N1": {}, "8N2": {}, "8N3": {}, "8N4": {}, "9N1": {}, "9N2": {}, "9N3": {}, "9N4": {}}}, "dsgv": [], "tietChuan": [], "pccm": []};
+    const EMBEDDED_DATA = {"classesList": [], "tkb": {"currentClass": "", "classes": {}}, "dsgv": [], "tietChuan": [], "pccm": []};
 
-    const STORAGE_KEY = 'tkb_full_app_blank_v2';
+    const STORAGE_KEY = 'tkb_full_app_dynamic_classes_v3';
     const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
     const SESSIONS = [
       { key: 'S', label: 'SÁNG', periods: 5 },
@@ -1504,6 +1504,7 @@ td.sc-cell.sc-conflict-middle {
     // ==================== TAB 1: TKB LOGIC ====================
     function getCurrentSchedule() {
       const cls = state.tkb.currentClass;
+      if (!cls) return {};
       if (!state.tkb.classes[cls]) state.tkb.classes[cls] = {};
       return state.tkb.classes[cls];
     }
@@ -2900,6 +2901,25 @@ td.sc-cell.sc-conflict-middle {
     }
 
     // TẢI FILE MẪU TKB TOÀN TRƯỜNG (TKB SA -> Sáng, TKB CH -> Chiều)
+    function applyExcelClasses(names) {
+      const classes=[...new Set(names.map(x=>String(x??'').trim()).filter(x=>/^[0-9]{1,2}[A-Za-zÀ-ỹ][A-Za-zÀ-ỹ0-9_-]*$/u.test(x)))];
+      if(!classes.length) throw Error('Không tìm thấy tên lớp hợp lệ trong hàng tiêu đề Excel (ví dụ 6N1, 7N2).');
+      const old=state.tkb.classes||{};
+      state.tkb.classes=Object.fromEntries(classes.map(c=>[c,old[c]||{}]));
+      state.classesList=classes;
+      state.tkb.currentClass=classes.includes(state.tkb.currentClass)?state.tkb.currentClass:classes[0];
+      ['tietChuan','pccm'].forEach(k=>(state[k]||[]).forEach(row=>{
+        const vals=row.values||{};
+        row.values=Object.fromEntries(classes.map(c=>[c,vals[c]??'']));
+      }));
+      selectedTeacher='';selectedKey=null;editingKey=null;
+      renderClassSelect();renderTeacherSelect();
+      return classes;
+    }
+    function refreshAfterClassImport(){
+      renderClassSelect();renderTeacherSelect();renderTable();renderDsgv();
+      renderMatrix('tietchuan');renderMatrix('pccm');updatePrintHeader();
+    }
     function importSchoolTemplateExcel(input) {
       const file = input && input.files ? input.files[0] : null;
       if (!file) return;
@@ -2913,6 +2933,14 @@ td.sc-cell.sc-conflict-middle {
           if (!state.tkb) state.tkb = {};
           if (!state.tkb.classes) state.tkb.classes = {};
 
+          const sheetNames=['TKB SA','TKB CH'].filter(n=>wb.Sheets[n]);
+          if(!sheetNames.length) throw Error('Thiếu sheet TKB SA hoặc TKB CH.');
+          const incoming=[];
+          sheetNames.forEach(n=>{
+            const head=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',range:0})[0]||[];
+            head.slice(2).forEach(v=>incoming.push(String(v??'').trim()));
+          });
+          applyExcelClasses(incoming);
           const applySheet = (sheetName, sessionKey) => {
             const ws = wb.Sheets[sheetName];
             if (!ws) return false;
@@ -2971,11 +2999,10 @@ td.sc-cell.sc-conflict-middle {
 
           if (typeof syncAllData === 'function') syncAllData();
           if (typeof saveState === 'function') saveState();
-          if (typeof render === 'function') render();
+          refreshAfterClassImport();
           if (typeof showToast === 'function') {
             showToast('Đã cập nhật TKB từ file mẫu (' + [hasSa ? 'TKB SA' : '', hasCh ? 'TKB CH' : ''].filter(Boolean).join(', ') + ')!');
           }
-          closeTkbExportModal();
         } catch (err) {
           console.error(err);
           alert('Lỗi đọc file Excel: ' + err.message);
@@ -3919,7 +3946,7 @@ td.sc-cell.sc-conflict-middle {
           renderTeacherSelect();
           showToast(`Đã nhập thành công ${list.length} giáo viên!`);
         } catch (err) {
-          showToast('Lỗi đọc file Excel.');
+          alert('Lỗi đọc file Excel: '+err.message);
         }
       };
       reader.readAsArrayBuffer(file);
@@ -4096,14 +4123,17 @@ td.sc-cell.sc-conflict-middle {
           const wb = XLSX.read(e.target.result, { type: 'array' });
           const ws = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-          const classes = state.classesList;
+          const header=(rows[0]||[]).map(v=>String(v??'').trim());
+          const classCols=header.map((name,col)=>({name,col})).filter(x=>x.col>=2&&/^[0-9]{1,2}[A-Za-zÀ-ỹ][A-Za-zÀ-ỹ0-9_-]*$/u.test(x.name));
+          if(!classCols.length)throw Error('Không có cột lớp ở hàng đầu Excel.');
+          const classes=applyExcelClasses(classCols.map(x=>x.name));
           const out = [];
           for (let i = 1; i < rows.length; i++) {
             const r = rows[i];
             if (!r || !r[1]) continue;
             const values = {};
-            classes.forEach((cls, ci) => {
-              const raw = r[2 + ci];
+            classCols.forEach(({name:cls,col}) => {
+              const raw = r[col];
               if (type === 'tietchuan') {
                 values[cls] = (raw === undefined || raw === null || raw === '') ? '' : (isNaN(Number(raw)) ? '' : Number(raw));
               } else {
@@ -4115,10 +4145,10 @@ td.sc-cell.sc-conflict-middle {
           if (!out.length) return showToast('File không có dữ liệu hợp lệ!');
           setMatrixArr(type, out);
           saveState(false);
-          renderMatrix(type);
-          showToast(`Đã nhập ${out.length} dòng!`);
+          refreshAfterClassImport();
+          showToast(`Đã nhập ${out.length} dòng, tạo ${classes.length} cột lớp theo Excel!`);
         } catch (err) {
-          showToast('Lỗi đọc file Excel.');
+          alert('Lỗi đọc file Excel: '+err.message);
         }
       };
       reader.readAsArrayBuffer(file);
@@ -4194,8 +4224,7 @@ td.sc-cell.sc-conflict-middle {
         document.getElementById('teacherSelect').value = '';
         document.getElementById('btnClearTeacherView').classList.add('hidden');
         saveState(false);
-        renderClassSelect();
-        renderTable();
+        refreshAfterClassImport();
         addModal.classList.replace('flex', 'hidden');
         showToast(`Đã thêm lớp ${name}`);
       };
@@ -4206,9 +4235,7 @@ td.sc-cell.sc-conflict-middle {
         }
         const cls = state.tkb.currentClass;
         const allCls = Object.keys(state.tkb.classes);
-        if (allCls.length <= 1) {
-          return showToast('Không thể xóa lớp cuối cùng!');
-        }
+        if (!allCls.length) return showToast('Không còn lớp để xóa.');
         openConfirm(
           `Xóa lớp ${cls}`,
           `Bạn có chắc chắn muốn xóa lớp "${cls}"? Dữ liệu lớp này sẽ bị xóa khỏi Thời Khóa Biểu, Tiết Chuẩn và PCCM.`,
