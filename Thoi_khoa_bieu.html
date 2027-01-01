@@ -5302,19 +5302,59 @@ function gsData(){
  const timetable=(session)=>{const rows=[['Thứ','Tiết',...classes]];for(let d=0;d<6;d++)for(let p=1;p<=5;p++){const key=`${session}-${p}-${d}`;rows.push([p===1?d+2:'',p,...classes.map(c=>{const cell=state.tkb.classes[c]?.[key];return cell?.subject?(cell.subject+(cell.teacher?'-'+cell.teacher:'')):'';})]);}return rows;};
  return {'DSGV':[['Ma GV','Hoten','Ngày nghỉ','Max','Định mức/tuần','Kiêm nhiệm','CNL'],...state.dsgv.map(g=>[g.maGv,g.hoTen,g.ngayNghi,g.max,g.dinhMuc,g.kiemNhiem,g.cnl])], 'TIET CHUAN':matrix(state.tietChuan),'PCCM':matrix(state.pccm),'TKB SA':timetable('S'),'TKB CH':timetable('C')};
 }
+function gsParseImport(valueRanges, previous) {
+ const names=['DSGV','TIET CHUAN','PCCM','TKB SA','TKB CH'];
+ if(valueRanges.length!==5 || valueRanges.some(v=>!v.values?.length)) throw Error('Thiếu một trong 5 trang tính hoặc trang tính trống.');
+ const rows=valueRanges.map(v=>v.values);
+ const norm=x=>String(x??'').trim();
+ const headers=rows.slice(1).map(r=>r[0].map(norm));
+ const classes=headers[0].slice(2).filter(Boolean);
+ if(!classes.length)throw Error('TIET CHUAN không có tên lớp từ cột C.');
+ if(new Set(classes).size!==classes.length)throw Error('Tên lớp trùng trong TIET CHUAN.');
+ for(let i=1;i<headers.length;i++){
+   const h=headers[i], missing=classes.filter(c=>!h.includes(c)), extra=h.slice(2).filter(c=>c&&!classes.includes(c));
+   if(missing.length||extra.length)throw Error('Lớp không khớp ở '+names[i+1]+': '+[...missing.map(c=>'thiếu '+c),...extra.map(c=>'thừa '+c)].join(', '));
+ }
+ const next=JSON.parse(JSON.stringify(previous));
+ next.classesList=classes;
+ next.tkb={...(next.tkb||{}),currentClass:classes.includes(next.tkb?.currentClass)?next.tkb.currentClass:classes[0],classes:Object.fromEntries(classes.map(c=>[c,{}]))};
+ next.dsgv=rows[0].slice(1).filter(r=>norm(r[0])).map(r=>({maGv:norm(r[0]),hoTen:norm(r[1]),ngayNghi:norm(r[2]),max:Number(r[3])||0,dinhMuc:Number(r[4])||20,kiemNhiem:norm(r[5]),cnl:norm(r[6])}));
+ for(const [idx,key] of [[1,'tietChuan'],[2,'pccm']]){
+  const head=rows[idx][0].map(norm);
+  next[key]=rows[idx].slice(1).filter(r=>norm(r[1])).map((r,i)=>{
+   const values={};classes.forEach(c=>{const raw=r[head.indexOf(c)]??'';values[c]=idx===1?(norm(raw)===''?'':(Number(raw)||0)):norm(raw);});
+   return {tt:Number(r[0])||i+1,mon:norm(r[1]),values};
+  });
+ }
+ for(const [idx,session] of [[3,'S'],[4,'C']]){
+  const head=rows[idx][0].map(norm);let day=-1;
+  for(const r of rows[idx].slice(1)){
+   if(norm(r[0])!==''&&!isNaN(Number(r[0])))day=Number(r[0])-2;
+   const period=Number(r[1]);if(day<0||day>5||period<1||period>5)continue;
+   for(const c of classes){const raw=norm(r[head.indexOf(c)]);if(!raw)continue;
+    const sep=raw.lastIndexOf('-');next.tkb.classes[c][`${session}-${period}-${day}`]={subject:sep<0?raw:raw.slice(0,sep).trim(),teacher:sep<0?'':raw.slice(sep+1).trim()};
+   }
+  }
+ }
+ // Remove locks belonging to classes no longer present.
+ if(next.locks)next.locks=Object.fromEntries(Object.entries(next.locks).filter(([k])=>classes.some(c=>k.startsWith(c+'_'))));
+ return next;
+}
 async function gsRead(){gsAuth(async token=>{try{
- const id=gsId();const names=['DSGV','TIET CHUAN','PCCM','TKB SA','TKB CH'];const ranges=names.map(gsRange);
+ const id=gsId(),names=['DSGV','TIET CHUAN','PCCM','TKB SA','TKB CH'];
+ gStatus('Đang tải 5 trang tính...');
+ const ranges=names.map(gsRange);
  const url=`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values:batchGet?`+ranges.map(r=>'ranges='+encodeURIComponent(r)).join('&');
- const result=await gsRequest(url,token);const vals=result.valueRanges||[];
- if(vals.length!==5||vals.some(v=>!v.values?.length))throw Error('Thiếu một trong 5 trang tính hoặc trang tính trống.');
- const summary=names.map((n,i)=>n+': '+Math.max(0,vals[i].values.length-1)+' dòng').join('\n');
- if(!confirm('Dữ liệu Google Sheets đã đọc:\n'+summary+'\n\nThay thế dữ liệu hiện tại? Hãy sao lưu trước.'))return;
- const next=JSON.parse(JSON.stringify(state));const rows=vals.map(v=>v.values);
- next.dsgv=rows[0].slice(1).filter(r=>String(r[0]||'').trim()).map(r=>({maGv:String(r[0]).trim(),hoTen:String(r[1]||''),ngayNghi:String(r[2]||''),max:Number(r[3])||0,dinhMuc:Number(r[4])||20,kiemNhiem:String(r[5]||''),cnl:String(r[6]||'')}));
- for(const [idx,key] of [[1,'tietChuan'],[2,'pccm']]){const header=rows[idx][0].map(String);if(!next.classesList.some(c=>header.includes(c)))throw Error('Sai tiêu đề lớp ở '+names[idx]);next[key]=rows[idx].slice(1).filter(r=>String(r[1]||'').trim()).map((r,i)=>{const values={};next.classesList.forEach(c=>{const raw=r[header.indexOf(c)]??'';values[c]=idx===1?(raw===''?'':Number(raw)||0):String(raw);});return {tt:Number(r[0])||i+1,mon:String(r[1]),values};});}
- for(const [idx,session] of [[3,'S'],[4,'C']]){const header=rows[idx][0].map(String);const cols=next.classesList.map(c=>({c,col:header.indexOf(c)})).filter(x=>x.col>=0);if(!cols.length)throw Error('Thiếu cột lớp ở '+names[idx]);let day=-1;for(const r of rows[idx].slice(1)){if(String(r[0]??'').trim()!==''&&!isNaN(Number(r[0])))day=Number(r[0])-2;const period=Number(r[1]);if(day<0||day>5||period<1||period>5)continue;for(const {c,col} of cols){const raw=String(r[col]||'').trim();const k=`${session}-${period}-${day}`;if(!raw){delete next.tkb.classes[c][k];continue;}const sep=raw.lastIndexOf('-');next.tkb.classes[c][k]={subject:sep<0?raw:raw.slice(0,sep).trim(),teacher:sep<0?'':raw.slice(sep+1).trim()};}}}
- state=next;saveState(false);renderKhaiBao();renderClassSelect();renderTeacherSelect();renderTable();renderDsgv();renderMatrix('tietchuan');renderMatrix('pccm');gStatus('Đã tải trực tiếp 5 trang tính từ Google Sheets.');
- }catch(e){gStatus('Lỗi tải Sheets: '+e.message);}});}
+ const result=await gsRequest(url,token);
+ const next=gsParseImport(result.valueRanges||[],state);
+ const summary=names.map((n,i)=>n+': '+Math.max(0,result.valueRanges[i].values.length-1)+' dòng').join('\n');
+ if(!confirm('Đã kiểm tra 5 trang tính:\n'+summary+'\n\nDanh sách lớp mới: '+next.classesList.join(', ')+'\n\nThay thế TOÀN BỘ DSGV, TIET CHUAN, PCCM, TKB sáng/chiều và lớp cũ? Hãy sao lưu JSON trước.')){gStatus('Đã hủy nhập, dữ liệu cũ giữ nguyên.');return;}
+ state=next;ensureKhaiBao();ensureLocks();
+ selectedTeacher='';selectedKey=null;editingKey=null;selectedSchoolCell=null;editingSchoolCell=null;
+ undoStack=[];document.getElementById('btnUndo').disabled=true;
+ syncAllData();saveState(false);renderKhaiBao();renderClassSelect();renderTeacherSelect();renderTable();renderDsgv();renderMatrix('tietchuan');renderMatrix('pccm');
+ gStatus('Đã thay thế thành công dữ liệu từ 5 trang tính; '+next.classesList.length+' lớp: '+next.classesList.join(', '));
+ }catch(e){console.error(e);gStatus('Lỗi tải Sheets: '+e.message);}});}
 async function gsWrite(){gsAuth(async token=>{try{
  const id=gsId();const data=gsData();const names=Object.keys(data);
  const meta=await gsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}?fields=sheets.properties.title`,token);
